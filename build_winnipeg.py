@@ -60,6 +60,10 @@ TYPE_FEATURES = {
     "T": ["sqft", "rooms", "built", "fin", "none", "garage", "ac", "fp"],
     "A": ["sqft", "rooms", "built", "fp"],  # air conditioning, garage and pool are not recorded for condo apartments
 }
+# Address index file: first letter of the street name, or its first two digits for numbered streets.
+# The page (findAddress) uses the same rule.
+ADDR_KEY = r"\d+[A-Z]?\s+(\d\d|\S)"
+KEY_OK = r"[A-Z0-9]|\d\d"
 PRIOR_HOMES = 60    # how many homes' worth of evidence the larger area's rates count for
 MIN_REPORT = 15     # areas with fewer homes of a type inherit the larger area's rates unchanged
 
@@ -144,6 +148,63 @@ def fit(m, prior, var):
     return b if b else (prior[:] if prior else [0.0] * k)
 
 
+def write_city(out_dir, grid, type_features, tiles, addr, moments, nb_region, nbhds, regions, factors, assessed, hpi, hpi_type,
+               kept, region_word="market region"):
+    """Fit area rates (city, then region, then neighbourhood) and write tiles, address index and meta.json.
+    Shared by every city's build script; `moments` is type -> neighbourhood index -> Moments."""
+    home_region = {n: max(c, key=c.get) for n, c in nb_region.items()}
+    rates = {}
+    for t, feats in type_features.items():
+        k = len(feats)
+        city = Moments(k)
+        by_region = {}
+        for n, mm in moments[t].items():
+            city.merge(mm)
+            by_region.setdefault(home_region[n], Moments(k)).merge(mm)
+        S, _ = city.centered()
+        var = [S[j][j] / city.n for j in range(k)]
+        assert all(v > 1e-9 for v in var), f"{t}: a feature has no variation: {dict(zip(feats, var))}"
+        b_city = fit(city, None, var)
+        out_t = {"feats": feats, "n": city.n, "city": [round(v, 5) for v in b_city], "region": {}, "nbhd": {}}
+        b_region = {}
+        for g, mm in by_region.items():
+            b_region[g] = fit(mm, b_city, var) if mm.n >= MIN_REPORT else b_city
+            out_t["region"][str(g)] = [[round(v, 5) for v in b_region[g]], mm.n]
+        for n, mm in moments[t].items():
+            prior = b_region.get(home_region[n], b_city)
+            b = fit(mm, prior, var) if mm.n >= MIN_REPORT else prior
+            out_t["nbhd"][str(n)] = [[round(v, 5) for v in b], mm.n]
+        rates[t] = out_t
+        print(f"{t}: {city.n} homes; city rates " + ", ".join(f"{f}={v:+.4f}" for f, v in zip(feats, b_city)))
+
+    d = out_dir
+    os.makedirs(d, exist_ok=True)
+    for f in os.listdir(d):
+        if re.fullmatch(r"(t_-?\d+_-?\d+|a_(?:[A-Z0-9]|\d\d)|meta)\.json", f):
+            os.remove(os.path.join(d, f))
+    for key, recs in tiles.items():
+        with open(os.path.join(d, f"t_{key}.json"), "w") as f:
+            json.dump(recs, f, separators=(",", ":"))
+    for letter, idx in addr.items():
+        if not re.fullmatch(KEY_OK, letter):
+            continue
+        with open(os.path.join(d, f"a_{letter}.json"), "w") as f:
+            json.dump(idx, f, separators=(",", ":"))
+    meta = {
+        "lat0": grid[0], "lon0": grid[1], "dlat": DLAT, "dlon": DLON,
+        "tiles": sorted(tiles), "letters": sorted(k for k in addr if re.fullmatch(KEY_OK, k)),
+        "factors": factors, "assessed": assessed, "hpiEnd": hpi["end"], "nbhd": nbhds,
+        "regions": regions, "nbRegion": [home_region.get(i, 0) for i in range(len(nbhds))],
+        "rates": rates, "priorHomes": PRIOR_HOMES, "hpi": hpi, "hpiType": hpi_type,
+        "fields": ["address", "nbhd", "type", "style", "sqft", "rooms", "built", "bsmt", "garage", "lot", "value100", "lat", "lon",
+                   "flags(ac=1,fireplace=2,pool=4)"],
+    }
+    with open(os.path.join(d, "meta.json"), "w") as f:
+        json.dump(meta, f, separators=(",", ":"))
+    print(f"kept {kept} homes in {len(tiles)} tiles; {sum(len(v) for v in addr.values())} addresses; "
+          f"{len(nbhds)} neighbourhoods in {len(regions)} {region_word}s; factors {factors}")
+
+
 def main(raw, out):
     typed = json.load(open(os.path.join(raw, "crea_typed.json")))
     w = typed["typed"]["WINNIPEG"]
@@ -192,7 +253,7 @@ def main(raw, out):
             key = f"{int((lat - LAT0) // DLAT)}_{int((lon - LON0) // DLON)}"
             tiles.setdefault(key, []).append(rec)
             a = norm_address(r["full_address"])
-            m = re.match(r"\d+[A-Z]?\s+(\S)", a)
+            m = re.match(ADDR_KEY, a)
             if m:
                 addr.setdefault(m.group(1), {}).setdefault(a, [round(lat, 5), round(lon, 5)])
             kept += 1
@@ -206,58 +267,8 @@ def main(raw, out):
             mm = moments[t].setdefault(nb_idx[nb], Moments(len(feats)))
             mm.add([FEATURES[k](h) for k in feats], math.log(val))
 
-    home_region = {n: max(c, key=c.get) for n, c in nb_region.items()}
-    rates = {}
-    for t, feats in TYPE_FEATURES.items():
-        k = len(feats)
-        city = Moments(k)
-        by_region = {}
-        for n, mm in moments[t].items():
-            city.merge(mm)
-            by_region.setdefault(home_region[n], Moments(k)).merge(mm)
-        S, _ = city.centered()
-        var = [S[j][j] / city.n for j in range(k)]
-        assert all(v > 1e-9 for v in var), f"{t}: a feature has no variation: {dict(zip(feats, var))}"
-        b_city = fit(city, None, var)
-        out_t = {"feats": feats, "n": city.n, "city": [round(v, 5) for v in b_city], "region": {}, "nbhd": {}}
-        b_region = {}
-        for g, mm in by_region.items():
-            b_region[g] = fit(mm, b_city, var) if mm.n >= MIN_REPORT else b_city
-            out_t["region"][str(g)] = [[round(v, 5) for v in b_region[g]], mm.n]
-        for n, mm in moments[t].items():
-            prior = b_region.get(home_region[n], b_city)
-            b = fit(mm, prior, var) if mm.n >= MIN_REPORT else prior
-            out_t["nbhd"][str(n)] = [[round(v, 5) for v in b], mm.n]
-        rates[t] = out_t
-        print(f"{t}: {city.n} homes; city rates " + ", ".join(f"{f}={v:+.4f}" for f, v in zip(feats, b_city)))
-
-    d = os.path.join(out, "wpg")
-    os.makedirs(d, exist_ok=True)
-    for f in os.listdir(d):
-        if re.fullmatch(r"(t_-?\d+_-?\d+|a_[A-Z0-9]|meta)\.json", f):
-            os.remove(os.path.join(d, f))
-    for key, recs in tiles.items():
-        with open(os.path.join(d, f"t_{key}.json"), "w") as f:
-            json.dump(recs, f, separators=(",", ":"))
-    for letter, idx in addr.items():
-        if not re.fullmatch(r"[A-Z0-9]", letter):
-            continue
-        with open(os.path.join(d, f"a_{letter}.json"), "w") as f:
-            json.dump(idx, f, separators=(",", ":"))
-    meta = {
-        "lat0": LAT0, "lon0": LON0, "dlat": DLAT, "dlon": DLON,
-        "tiles": sorted(tiles), "letters": sorted(k for k in addr if re.fullmatch(r"[A-Z0-9]", k)),
-        "factors": factors, "assessed": "2025-04-01", "hpiEnd": end, "nbhd": nbhds,
-        "regions": regions, "nbRegion": [home_region.get(i, 0) for i in range(len(nbhds))],
-        "rates": rates, "priorHomes": PRIOR_HOMES, "hpi": hpi, "hpiType": TYPE_INDEX,
-        "fields": ["address", "nbhd", "type", "style", "sqft", "rooms", "built", "bsmt", "garage", "lot", "value100", "lat", "lon",
-                   "flags(ac=1,fireplace=2,pool=4)"],
-    }
-    with open(os.path.join(d, "meta.json"), "w") as f:
-        json.dump(meta, f, separators=(",", ":"))
-    print(f"kept {kept} homes in {len(tiles)} tiles; {sum(len(v) for v in addr.values())} addresses; "
-          f"{len(nbhds)} neighbourhoods in {len(regions)} market regions; factors {factors}")
-
+    write_city(os.path.join(out, "wpg"), (LAT0, LON0), TYPE_FEATURES, tiles, addr, moments, nb_region, nbhds, regions,
+               factors, "2025-04-01", hpi, TYPE_INDEX, kept)
 
 if __name__ == "__main__":
     if len(sys.argv) != 3:

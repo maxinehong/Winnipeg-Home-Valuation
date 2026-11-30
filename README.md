@@ -1,18 +1,21 @@
-# Home Value Estimator (Winnipeg)
+# Home Value Estimator (Winnipeg and Edmonton)
 
 **Live site: https://myproject-ashy-eight-51.vercel.app**
 
-Estimates what a Winnipeg home is worth (postal codes starting R2 or R3). It finds the most similar nearby homes in the City of Winnipeg assessment records, then adjusts for differences in size, age, basement, garage and other features using values measured for each neighbourhood. Other postal codes are turned away because there's no property-level data for them.
+Estimates what a Winnipeg home (postal codes starting R2 or R3) or an Edmonton home (T5 or T6) is worth. It finds the most similar nearby homes in the city's assessment records, then adjusts for differences in size, age, basement, garage and other features using values measured for each neighbourhood. Other postal codes are turned away because there's no free property-level data for them: Calgary's open data has no living area, and Ontario's and BC's assessment data is sold, not published.
+
+Edmonton publishes less than Winnipeg: no rooms, basement, air conditioning, fireplace, pool or dwelling type. There, comparables are matched on size, age, lot, garage and distance only; the type comes from the legal description (lot = house, condo unit with a suite = apartment, without = townhouse), and semi-detached homes are compared with all houses. Edmonton's floor area is gross area from the outside walls, slightly more than living area.
 
 ## How the project is laid out
 
 | Path | What it is |
 | --- | --- |
 | `site/home-value.html` | The page you edit |
-| `site/data/` | Data the page reads: `ca.json` (CREA price index, postal-area centroids and Census facts for the R2/R3 postal areas) and `wpg/` (Winnipeg homes and feature values) |
+| `site/data/` | Data the page reads: `ca.json` (CREA price index, postal-area centroids and Census facts for the cities' postal areas), `wpg/` and `edm/` (each city's homes and feature values) |
 | `deploy/` | The published copy of the site. Vercel serves this folder. |
 | `build_canada.py` | Builds `site/data/ca.json` |
-| `build_winnipeg.py` | Builds `site/data/wpg/` |
+| `build_winnipeg.py` | Builds `site/data/wpg/`, and holds the shared code that fits area rates and writes a city's files |
+| `build_edmonton.py` | Builds `site/data/edm/` |
 | `Open Home Value Estimator.command` | Runs the site on your own computer |
 
 ## Running it locally
@@ -36,7 +39,7 @@ To publish a change:
 2. Copy the site into `deploy/`:
 
    ```sh
-   rm -rf deploy && mkdir -p deploy/data/wpg && cp site/home-value.html deploy/index.html && cp site/data/ca.json deploy/data/ && cp site/data/wpg/*.json deploy/data/wpg/ && touch deploy/.nojekyll
+   rm -rf deploy && mkdir -p deploy/data && cp site/home-value.html deploy/index.html && cp -R site/data/ca.json site/data/wpg site/data/edm deploy/data/ && touch deploy/.nojekyll
    ```
 
 3. Commit and push to `main`. Vercel shows the new version within a minute.
@@ -61,7 +64,7 @@ curl -H "Accept: application/vnd.sdmx.data+csv;version=1.0.0" -o fsa.csv \
 curl -A "Mozilla/5.0" -o crea/hpi.zip "https://www.crea.ca/files/mls-hpi-data/MLS_HPI-<Mon>-<YYYY>.zip" && (cd crea && unzip -o hpi.zip)
 # Place names (only needed once)
 for L in A B C E G H J K L M N P R S T V X Y; do
-  curl -o wiki/$L.html "https://en.wikipedia.org/w/index.php?title=List_of_postal_codes_of_Canada:_${L}&action=raw"; done
+  curl -A "home-value-estimator-build/1.0" -o wiki/$L.html "https://en.wikipedia.org/w/index.php?title=List_of_postal_codes_of_Canada:_${L}&action=raw"; done
 # FSA centroids (GeoNames, CC BY 4.0)
 mkdir -p geo && curl -o geo/CA.zip https://download.geonames.org/export/zip/CA.zip && (cd geo && unzip -o CA.zip)
 cd "<path to this project>"
@@ -82,7 +85,25 @@ python3 build_winnipeg.py $RAW site/data
 
 `build_winnipeg.py` also measures what each feature adds to a home's value, for every property type. It fits a regression of log assessed value on size, rooms, age, basement, garage, lot, air conditioning, fireplace and pool for the whole city, each of the 10 market regions and each of the 214 neighbourhoods. Each smaller area's values are pulled toward the larger area's by a prior worth 60 homes (`PRIOR_HOMES`). The results are stored in `site/data/wpg/meta.json` under `rates`.
 
-After rebuilding either data set, copy it into `deploy/` and push (see **Deploying to Vercel**).
+### Edmonton homes (`edm/`)
+
+```sh
+mkdir -p $RAW/edm
+curl -G "https://data.edmonton.ca/resource/q7d6-ambg.csv" --data-urlencode "\$select=account_number,assessed_value,tax_class,mill_class_1,tax_class_pct_1" \
+  --data-urlencode "\$where=tax_class='Residential'" --data-urlencode "\$limit=600000" -o $RAW/edm/assess.csv
+curl -G "https://data.edmonton.ca/resource/dkk9-cj3x.csv" \
+  --data-urlencode "\$select=account_number,suite,house_number,street_name,legal_description,zoning,lot_size,total_gross_area,year_built,garage,neighbourhood,ward,latitude,longitude" \
+  --data-urlencode "\$limit=600000" -o $RAW/edm/info.csv
+python3 build_edmonton.py $RAW site/data
+```
+
+Edmonton's rates are pulled toward the home's ward instead of a market region. When the assessment roll moves to a new year, update `VALUATION` in `build_edmonton.py` (Alberta values each roll as of July 1 of the year before) and the Edmonton text in the page.
+
+### Adding another city
+
+The city needs open, republishable records with address, coordinates, value, living area and year built at minimum. Write a `build_<city>.py` like `build_edmonton.py` that maps its columns to the same record and calls `write_city`, add its postal prefixes to `CITY_FSAS` in `build_canada.py`, and add it to `CITIES` in the page.
+
+After rebuilding any data set, copy it into `deploy/` and push (see **Deploying to Vercel**).
 
 ## Sources
 - Statistics Canada, 2021 Census Profile by forward sortation area
