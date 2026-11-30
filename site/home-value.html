@@ -5,7 +5,7 @@
 <title>Home Value Estimator</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600&display=swap">
 <style>
 /* Layout: input card left, verdict right; then comparable homes (map + grid), the value build-up, the 10-year chart.
    Single light look by request: faint coffee-stain ground, black type, Josefin Sans throughout. */
@@ -40,53 +40,54 @@ body {
 }
 .wrap { max-width: 1160px; margin: 0 auto; padding-block: 28px 64px; display: flex; flex-direction: column; gap: 28px; }
 h1, h2, h3 { font-family: var(--font); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
-h1 { font-size: 2rem; font-weight: 700; }
-h2 { font-size: 1.25rem; font-weight: 700; }
-h3 { font-size: 0.95rem; font-weight: 700; }
+h1 { font-size: 2rem; font-weight: 600; }
+h2 { font-size: 1.25rem; font-weight: 600; }
+h3 { font-size: 0.95rem; font-weight: 600; }
 p { margin: 0; }
-.eyebrow { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); font-weight: 600; }
+b, strong { font-weight: 600; }
+.eyebrow { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
 .note { color: var(--muted); font-size: 0.86rem; max-width: 72ch; }
 header.top p { color: var(--muted); max-width: 68ch; margin-top: 4px; }
 
 .top-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
-.card { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: 20px 22px; }
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: 20px 24px; }
 
-form.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+form.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .field.wide { grid-column: 1 / -1; }
 .field label { font-size: 0.8rem; font-weight: 600; }
 .field .hint { font-size: 0.76rem; color: var(--muted); }
 .field .hint.err { color: var(--down); }
 .field .hint.ok { color: var(--up); }
-.group-label { grid-column: 1 / -1; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); font-weight: 600; border-top: 1px solid var(--rule); padding-top: 10px; margin-top: 2px; }
+.group-label { grid-column: 1 / -1; font-size: 0.85rem; color: var(--muted); font-weight: 600; border-top: 1px solid var(--rule); padding-top: 12px; margin-top: 4px; }
 input, select {
   font: inherit; color: var(--ink); background: var(--surface);
-  border: 1px solid var(--rule-strong); border-radius: var(--radius-sm); padding: 8px 10px; width: 100%; min-width: 0;
+  border: 1px solid var(--rule-strong); border-radius: var(--radius-sm); padding: 8px 12px; width: 100%; min-width: 0;
 }
 input[type="number"] { font-variant-numeric: tabular-nums; }
 input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-button { font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; border-radius: var(--radius-sm); padding: 6px 12px; border: 1px solid var(--rule-strong); background: var(--surface); color: var(--ink); }
+button { font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; border-radius: var(--radius-sm); padding: 8px 12px; border: 1px solid var(--rule-strong); background: var(--surface); color: var(--ink); }
 button:hover { border-color: var(--accent); color: var(--accent); }
-details.guide { font-size: 0.8rem; color: var(--muted); background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius-sm); padding: 6px 10px; }
+details.guide { font-size: 0.8rem; color: var(--muted); background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius-sm); padding: 8px 12px; }
 details.guide summary { cursor: pointer; font-weight: 600; color: var(--ink); }
-details.guide p, details.guide ul { margin: 6px 0 0; }
-details.guide ul { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+details.guide p, details.guide ul { margin: 8px 0 0; }
+details.guide ul { padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 details.guide b { color: var(--ink); }
-.sample-flag { font-size: 0.8rem; color: var(--warn); background: var(--warn-soft); padding: 6px 10px; border-radius: var(--radius-sm); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.sample-flag { font-size: 0.8rem; color: var(--warn); background: var(--warn-soft); padding: 8px 12px; border-radius: var(--radius-sm); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 
 /* Verdict */
 .verdict { display: flex; flex-direction: column; gap: 16px; }
-.verdict .big { font-family: var(--font); font-size: clamp(2.3rem, 5.5vw, 3.4rem); font-weight: 700; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.verdict .big { font-family: var(--font); font-size: clamp(2.3rem, 5.5vw, 3.4rem); font-weight: 600; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .verdict .where { color: var(--muted); font-size: 0.9rem; }
-.method-tag { display: inline-block; font-size: 0.75rem; font-weight: 600; color: var(--accent); background: var(--accent-soft); padding: 3px 8px; border-radius: var(--radius-sm); width: fit-content; }
-.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; border-top: 1px solid var(--rule); padding-top: 14px; }
-.stat { display: flex; flex-direction: column; gap: 3px; }
+.method-tag { display: inline-block; font-size: 0.75rem; font-weight: 600; color: var(--accent); background: var(--accent-soft); padding: 4px 8px; border-radius: var(--radius-sm); width: fit-content; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; border-top: 1px solid var(--rule); padding-top: 16px; }
+.stat { display: flex; flex-direction: column; gap: 4px; }
 .stat .v { font-size: 1.02rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .stat .v.up { color: var(--up); }
 .stat .v.down { color: var(--down); }
-.simbox { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--rule); padding-top: 14px; }
-.simhead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 0.9rem; color: var(--muted); }
-.simpct { font-family: var(--font); font-size: 1.6rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.simbox { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--rule); padding-top: 16px; }
+.simhead { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 0.9rem; color: var(--muted); }
+.simpct { font-family: var(--font); font-size: 1.6rem; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
 .simbox.high .simpct { color: var(--up); } .simbox.mod .simpct { color: var(--warn); } .simbox.low .simpct { color: var(--down); }
 .simbar { height: 6px; background: var(--rule); border-radius: var(--radius-sm); overflow: hidden; }
 .simbar span { display: block; height: 100%; background: var(--up); }
@@ -94,7 +95,7 @@ details.guide b { color: var(--ink); }
 .simparts { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.78rem; color: var(--muted); }
 .simparts b { color: var(--ink); font-weight: 600; }
 .why { font-size: 0.86rem; color: var(--muted); }
-.why ul { margin: 6px 0 0; padding-left: 18px; }
+.why ul { margin: 8px 0 0; padding-left: 20px; }
 .state-msg { color: var(--muted); padding-block: 24px; }
 .state-msg.err { color: var(--down); }
 
@@ -105,16 +106,17 @@ details.guide b { color: var(--ink); }
 
 .scroll { overflow-x: auto; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--surface); }
 table { border-collapse: collapse; width: 100%; font-size: 0.86rem; }
-th, td { padding: 9px 11px; text-align: left; border-bottom: 1px solid var(--rule); vertical-align: top; }
-thead th { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); font-weight: 600; background: var(--paper); white-space: nowrap; }
+th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--rule); vertical-align: top; }
+thead th { font-size: 0.8rem; color: var(--muted); font-weight: 600; background: var(--paper); white-space: nowrap; }
 tbody tr:last-child td { border-bottom: 0; }
 td.r, th.r { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #comps td { white-space: nowrap; }
+#comps th, #comps td { padding-inline: 8px; }
 #comps td.addr { white-space: normal; min-width: 150px; font-weight: 600; }
 #comps tr.subject td { background: var(--accent-soft); }
-.idx { display: inline-flex; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 0.72rem; font-weight: 700; align-items: center; justify-content: center; }
-.chip { display: inline-block; font-size: 0.7rem; font-weight: 600; padding: 2px 6px; border-radius: var(--radius-sm); margin: 0 3px 3px 0; background: var(--warn-soft); color: var(--warn); }
-.chip.none { background: var(--accent-soft); color: var(--up); }
+.idx { display: inline-flex; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 0.72rem; font-weight: 600; align-items: center; justify-content: center; }
+.chip { display: inline-block; font-size: 0.7rem; font-weight: 600; padding: 2px 8px; border-radius: var(--radius-sm); margin: 0 4px 4px 0; background: var(--warn-soft); color: var(--warn); }
+.nodiff { color: var(--muted); }
 .adjs { display: block; font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
 
 #build td.amt { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -124,7 +126,7 @@ td.r, th.r { text-align: right; white-space: nowrap; font-variant-numeric: tabul
 #build .what { font-weight: 600; }
 #build .detail { display: block; color: var(--muted); font-size: 0.8rem; margin-top: 2px; max-width: 64ch; }
 #build tr.base td, #build tr.total td { background: var(--accent-soft); }
-#build tr.total td { border-top: 2px solid var(--ink); font-weight: 700; }
+#build tr.total td { border-top: 2px solid var(--ink); font-weight: 600; }
 #build tr.total td.amt { font-size: 1rem; color: var(--ink); }
 
 .map-box { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: 8px; }
@@ -134,11 +136,11 @@ td.r, th.r { text-align: right; white-space: nowrap; font-variant-numeric: tabul
 #map .ring-lbl { font-size: 10px; fill: var(--muted); font-family: var(--font); }
 #map .other { fill: var(--line2); opacity: 0.45; }
 #map .comp { fill: var(--accent); }
-#map .comp-n { fill: var(--accent-ink); font-size: 9px; font-weight: 700; font-family: var(--font); }
+#map .comp-n { fill: var(--accent-ink); font-size: 9px; font-weight: 600; font-family: var(--font); }
 #map .subj { fill: var(--down); stroke: var(--surface); stroke-width: 2; }
 #map .north { font-size: 10px; fill: var(--muted); font-family: var(--font); }
 
-.chart-box { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: 10px 8px 6px; overflow-x: auto; position: relative; }
+.chart-box { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: 12px 8px 8px; overflow-x: auto; position: relative; }
 #trend { display: block; width: 100%; min-width: 600px; height: auto; }
 #trend text { font-family: var(--font); font-size: 11px; fill: var(--muted); }
 #trend .grid { stroke: var(--rule); stroke-width: 1; }
@@ -150,31 +152,31 @@ td.r, th.r { text-align: right; white-space: nowrap; font-variant-numeric: tabul
 #trend .end-home { fill: var(--accent); }
 #trend .cursor { stroke: var(--rule-strong); stroke-width: 1; }
 #trend .hit { fill: transparent; }
-.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.8rem; color: var(--muted); padding: 2px 8px 8px; }
-.legend i { display: inline-block; width: 18px; height: 0; border-top: 3px solid var(--accent); margin-right: 6px; vertical-align: 3px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 0.8rem; color: var(--muted); padding: 4px 8px 8px; }
+.legend i { display: inline-block; width: 18px; height: 0; border-top: 3px solid var(--accent); margin-right: 8px; vertical-align: 3px; }
 .legend i.zip { border-top: 2px dashed var(--line2); }
 .legend i.dot { width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--accent); vertical-align: -1px; }
 .legend i.dot.s { background: var(--down); }
 .legend i.dot.o { background: var(--line2); }
-.readout { position: absolute; top: 10px; right: 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-sm); padding: 6px 10px; font-size: 0.78rem; font-variant-numeric: tabular-nums; pointer-events: none; }
+.readout { position: absolute; top: 12px; right: 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-sm); padding: 4px 8px; font-size: 0.78rem; font-variant-numeric: tabular-nums; pointer-events: none; }
 
 .growth { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.growth .stat { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: 10px 12px; }
-.facts { display: flex; flex-direction: column; gap: 10px; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: 14px 16px; }
+.growth .stat { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: 12px; }
+.facts { display: flex; flex-direction: column; gap: 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: 16px; }
 table.rates { font-size: 0.84rem; }
-table.rates th, table.rates td { padding: 6px 4px; }
+table.rates th, table.rates td { padding: 8px 4px; }
 table.rates thead th { background: transparent; white-space: normal; }
 table.rates td.r { color: var(--muted); }
 table.rates td.r b { color: var(--ink); }
 /* Postal-area facts as tiles */
 .area-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
-.tile { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); font-size: 0.88rem; font-weight: 600; line-height: 1.35; }
-.tile .v { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tile { display: flex; flex-direction: column; gap: 8px; padding: 16px; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); font-size: 0.88rem; font-weight: 600; line-height: 1.35; }
+.tile .v { font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Method items: title with a plus sign; details revealed on hover, focus or tap */
 .method { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px 28px; align-items: start; }
 .mitem { border-bottom: 1px solid var(--rule); }
-button.mhead { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 0; font-size: inherit; font-weight: inherit; background: none; border: 0; border-radius: 0; text-align: left; color: var(--ink); }
+button.mhead { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 0; font-size: inherit; font-weight: inherit; background: none; border: 0; border-radius: 0; text-align: left; color: var(--ink); }
 button.mhead:hover { color: var(--accent); }
 .plus { position: relative; flex: none; width: 18px; height: 18px; border: 1.5px solid currentColor; border-radius: 50%; }
 .plus::before, .plus::after { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 1.5px; background: currentColor; transform: translate(-50%, -50%); transition: transform 0.2s ease; }
@@ -206,17 +208,17 @@ button.mhead:hover { color: var(--accent); }
 
   <div class="top-grid">
     <section class="card" aria-labelledby="h-home">
-      <h2 id="h-home" style="margin-bottom:14px">The home</h2>
+      <h2 id="h-home" style="margin-bottom:16px">The home</h2>
       <form class="fields" id="form" novalidate>
         <div class="field">
           <label for="f-postal">Postal code</label>
           <input id="f-postal" type="search" autocomplete="postal-code" autocapitalize="characters" spellcheck="false" maxlength="10" placeholder="e.g. R3T 2N2">
-          <span class="hint" id="addrHint">Winnipeg postal codes start with R2 or R3.</span>
+          <span class="hint" id="addrHint">Winnipeg postal codes start with R2 or R3</span>
         </div>
         <div class="field">
           <label for="f-street">Street address <span style="font-weight:400">(optional)</span></label>
           <input id="f-street" type="text" autocomplete="address-line1" placeholder="e.g. 123 Main Street">
-          <span class="hint" id="streetHint">Pinpoints the home so the closest comparables are used.</span>
+          <span class="hint" id="streetHint">Pinpoints the home so the closest comparables are used</span>
         </div>
         <div class="field wide">
           <label for="f-type">Property type</label>
@@ -340,10 +342,10 @@ button.mhead:hover { color: var(--accent); }
   const COND = { 1: -0.10, 2: 0, 3: 0.08, 4: 0.15 };
   const COND_LABEL = { 1: '1 – Dated / Needs work', 2: '2 – Average / Livable', 3: '3 – Updated / Renovated', 4: '4 – Gut-renovated / Like-new' };
   const COND_HINT = {
-    1: 'Original or worn finishes, deferred maintenance, or major repairs needed.',
-    2: 'Clean and functional; mostly older or builder-grade finishes, maybe minor updates.',
-    3: 'Key areas refreshed: modern kitchen or baths, newer flooring, paint, appliances, solid mechanicals.',
-    4: 'Major remodel or top-to-bottom modern finishes and systems.'
+    1: 'Original or worn finishes, deferred maintenance, or major repairs needed',
+    2: 'Clean and functional; mostly older or builder-grade finishes, maybe minor updates',
+    3: 'Key areas refreshed: modern kitchen or baths, newer flooring, paint, appliances, solid mechanicals',
+    4: 'Major remodel or top-to-bottom modern finishes and systems'
   };
   const condFactor = (subj, comp) => (1 + COND[subj]) / (1 + COND[comp]) - 1;
   const TYPE_LABEL = { D: 'Detached', S: 'Semi-detached', T: 'Townhouse', A: 'Apartment / condo' };
@@ -360,12 +362,12 @@ button.mhead:hover { color: var(--accent); }
   const fin = v => Number.isFinite(num(v));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const round1k = v => Math.round(v / 1000) * 1000;
   const money = v => Number.isFinite(v) ? v.toLocaleString('en-US', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 }) : '—';
-  const signed = v => Math.round(v) === 0 ? '$0' : (v > 0 ? '+' : '−') + money(Math.abs(v));
+  const signed = v => { const k = round1k(v); return k === 0 ? money(0) : (k > 0 ? '+' : '−') + money(Math.abs(k)); };
   const pct = (v, d = 1) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(d) + '%';
   const kfmt = v => Math.abs(v) >= 1e6 ? 'CA$' + (v / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M' : 'CA$' + Math.round(v / 1000) + 'k';
-  const round1k = v => Math.round(v / 1000) * 1000;
-  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const monthLabel = (y, m) => `${MONTHS[m - 1]} ${y}`;
   const BSMT = ['No basement', 'Unfinished', 'Finished'];
 
@@ -614,57 +616,30 @@ button.mhead:hover { color: var(--accent); }
     const yoy = ctx.a[ctx.a.length - 1] / ctx.a[ctx.a.length - 13] - 1;
     const tag = `Based on ${r.comps.length} similar homes within ${r.radius} km`;
     $('#verdict').innerHTML = `
-      <div><span class="eyebrow" id="vEyebrow">Estimated market value today</span></div>
-      <div class="big" id="vBig">${money(round1k(r.est))}</div>
+      <div><span class="eyebrow">Estimated market value today</span></div>
+      <div class="big">${money(round1k(r.est))}</div>
       <span class="method-tag">${esc(tag)}</span>
       <div class="where">${h.street ? esc(h.street) + '<br>' : ''}${esc(rec.c)}, ${esc(rec.s)} ${esc(h.display)} · ${esc(TYPE_LABEL[h.type])}</div>
       <div class="stats">
-        <div class="stat"><span class="eyebrow">Likely range</span><span class="v" id="vRange">${kfmt(round1k(r.low))} – ${kfmt(round1k(r.high))}</span></div>
-        <div class="stat"><span class="eyebrow">Per sq ft</span><span class="v" id="vPsf">${money(r.est / num(h.sqft))}</span></div>
+        <div class="stat"><span class="eyebrow">Likely range</span><span class="v">${kfmt(round1k(r.low))} – ${kfmt(round1k(r.high))}</span></div>
+        <div class="stat"><span class="eyebrow">Per sq ft</span><span class="v">${money(r.est / num(h.sqft))}</span></div>
         <div class="stat"><span class="eyebrow">Area prices, past year</span><span class="v ${yoy >= 0 ? 'up' : 'down'}">${pct(yoy)}</span></div>
       </div>
       <div class="simbox ${band}">
-        <div class="simhead"><span class="simpct" id="vSim">${Number.isFinite(simPct) ? simPct + '%' : '—'}</span><span>${esc(simWhat)}</span></div>
-        <div class="simbar"><span id="vSimBar" style="width:${clamp(simPct, 0, 100)}%"></span></div>
+        <div class="simhead"><span class="simpct">${Number.isFinite(simPct) ? simPct + '%' : '—'}</span><span>${esc(simWhat)}</span></div>
+        <div class="simbar"><span style="width:${clamp(simPct, 0, 100)}%"></span></div>
         <div class="simparts">${parts}</div>
       </div>
       ${r.issues.length ? `<div class="why"><ul>${r.issues.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>` : ''}`;
   }
 
-  // "Calculating" effect: the headline numbers flicker through nearby values, narrowing in on the
-  // real result over about a second. Purely visual; skipped for viewers who prefer reduced motion.
-  let flickerId = 0, lastEstKey = null;
-  function flicker(r, h) {
-    const my = ++flickerId;
-    const els = { eb: $('#vEyebrow'), big: $('#vBig'), rng: $('#vRange'), psf: $('#vPsf'), sim: $('#vSim'), bar: $('#vSimBar') };
-    if (!els.big || typeof setTimeout !== 'function' || typeof performance === 'undefined') return;
-    try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {}
-    const final = { eb: els.eb.textContent, big: els.big.textContent, rng: els.rng.textContent, psf: els.psf.textContent, sim: els.sim.textContent, bar: els.bar.style.width };
-    const sqft = num(h.sqft), simPct = r.similarity * 100, D = 1100, t0 = performance.now();
-    const box = $('#verdict'); box.setAttribute('aria-busy', 'true');
-    const finish = () => { Object.keys(final).forEach(k => k === 'bar' ? (els.bar.style.width = final.bar) : (els[k].textContent = final[k])); box.setAttribute('aria-busy', 'false'); };
-    const tick = () => {
-      if (my !== flickerId) return;
-      const p = (performance.now() - t0) / D;
-      if (p >= 1) { finish(); return; }
-      const spread = 0.4 * Math.pow(1 - p, 1.5) + 0.01, j = () => 1 + (Math.random() * 2 - 1) * spread;
-      els.eb.textContent = 'Calculating…';
-      els.big.textContent = money(round1k(r.est * j()));
-      els.rng.textContent = `${kfmt(round1k(r.low * j()))} – ${kfmt(round1k(r.high * j()))}`;
-      els.psf.textContent = money(r.est * j() / sqft);
-      if (Number.isFinite(simPct)) { const v = clamp(Math.round(simPct * j()), 0, 100); els.sim.textContent = v + '%'; els.bar.style.width = v + '%'; }
-      setTimeout(tick, 45);
-    };
-    tick();
-  }
-
-  function amtCell(v) { const c = Math.round(v) === 0 ? 'zero' : v > 0 ? 'up' : 'down'; return `<td class="amt ${c}">${signed(v)}</td>`; }
+  function amtCell(v) { const c = round1k(v) === 0 ? 'zero' : v > 0 ? 'up' : 'down'; return `<td class="amt ${c}">${signed(v)}</td>`; }
   const row = (what, detail, v) => `<tr><td><span class="what">${esc(what)}</span><span class="detail">${esc(detail)}</span></td>${amtCell(v)}</tr>`;
 
   function renderBuildComps(r, h) {
     const A = r.avgAdj, m = r.meta;
     const rows = [
-      `<tr class="base"><td><span class="what">Weighted average of ${r.comps.length} comparable homes</span><span class="detail">Their ${m.assessed.slice(0, 4)} city assessments brought to today with the CREA index for Winnipeg ${TYPE_LABEL[h.type].toLowerCase()} homes (${pct(m.factors[h.type] - 1)} since April 2025).</span></td><td class="amt">${money(r.base)}</td></tr>`,
+      `<tr class="base"><td><span class="what">Weighted average of ${r.comps.length} comparable homes</span><span class="detail">Their ${m.assessed.slice(0, 4)} city assessments brought to today with the CREA index for Winnipeg ${TYPE_LABEL[h.type].toLowerCase()} homes (${pct(m.factors[h.type] - 1)} since April 2025).</span></td><td class="amt">${money(round1k(r.base))}</td></tr>`,
       row('Size', `Your ${num(h.sqft).toLocaleString()} sq ft vs the comparables, valued at ${FEAT.sqft.show(r.beta.sqft)} per 100 sq ft (measured for ${r.area.nbhd}).`, A.size),
       row('Bedrooms / rooms', fin(h.beds) ? `${num(h.beds)} bedrooms vs the comparables' estimated bedrooms.` : 'Not entered.', A.rooms),
       row('Bathrooms', fin(h.baths) ? `${num(h.baths)} baths vs what's typical for each comparable. Standard rate of ${pct(R.bath, 0)} per bath: an assumption, not measured, because bathrooms aren't in city records.` : 'Not entered.', A.baths),
@@ -694,8 +669,8 @@ button.mhead:hover { color: var(--accent); }
     const head = `<thead><tr><th>#</th><th>Address</th><th class="r">Distance</th><th class="r">Sq ft</th><th class="r">Beds*</th><th class="r">Built</th>${house ? '<th>Basement</th><th>Garage</th>' : ''}${type === 'D' || type === 'S' ? '<th class="r">Lot</th>' : ''}<th>Extras</th><th class="r">Value today</th><th class="r">Match</th><th>Differences</th><th class="r">Adjusted</th><th class="r">Weight</th></tr></thead>`;
     const subj = `<tr class="subject"><td></td><td class="addr">Your home</td><td class="r">—</td><td class="r">${num(h.sqft).toLocaleString()}</td><td class="r">${fin(h.beds) ? num(h.beds) : '—'}</td><td class="r">${fin(h.built) ? num(h.built) : '—'}</td>${house ? `<td>${BSMT[num(h.bsmt)]}</td><td>${num(h.garage) ? 'Yes' : 'No'}</td>` : ''}${type === 'D' || type === 'S' ? `<td class="r">${num(h.lot) > 0 ? num(h.lot).toLocaleString() : '—'}</td>` : ''}<td>${[s.ac, s.fp, s.pool].some(Number.isFinite) ? extrasTxt(s, type) : 'Not entered'}</td><td class="r">—</td><td class="r"><b>${Math.round(r.similarity * 100)}%</b></td><td></td><td class="r"><b>${money(round1k(r.est))}</b></td><td></td></tr>`;
     const body = r.comps.map((c, i) => {
-      const adjs = Object.entries(c.adj).filter(([, v]) => Math.abs(v) >= 500).map(([k, v]) => `${k} ${signed(v)}`).join(' · ');
-      return `<tr><td><span class="idx">${i + 1}</span></td><td class="addr">${esc(c.address)}<span class="adjs">${esc(c.nbhd)}</span></td><td class="r">${(c.dist * 1000) < 1000 ? Math.round(c.dist * 1000) + ' m' : c.dist.toFixed(1) + ' km'}</td><td class="r">${c.sqft.toLocaleString()}</td><td class="r">${Number.isFinite(c.estBeds) ? c.estBeds : '—'}</td><td class="r">${c.built || '—'}</td>${house ? `<td>${BSMT[c.bsmt]}</td><td>${c.garage ? 'Yes' : 'No'}</td>` : ''}${type === 'D' || type === 'S' ? `<td class="r">${c.lot ? c.lot.toLocaleString() : '—'}</td>` : ''}<td>${extrasTxt(c, type)}</td><td class="r">${money(c.value)}<span class="adjs">assessed ${money(c.assessed)}</span></td><td class="r">${Math.round(c.sim.pct * 100)}%</td><td>${c.diffs.length ? c.diffs.map(d => `<span class="chip">${d}</span>`).join('') : '<span class="chip none">Near-identical</span>'}</td><td class="r"><b>${money(c.adjusted)}</b><span class="adjs">${esc(adjs)}</span></td><td class="r">${Math.round(c.w * 100)}%</td></tr>`;
+      const adjs = Object.entries(c.adj).filter(([, v]) => round1k(v) !== 0).map(([k, v]) => esc(`${k} ${signed(v)}`)).join('<br>');
+      return `<tr><td><span class="idx">${i + 1}</span></td><td class="addr">${esc(c.address)}<span class="adjs">${esc(c.nbhd)}</span></td><td class="r">${(c.dist * 1000) < 1000 ? Math.round(c.dist * 1000) + ' m' : c.dist.toFixed(1) + ' km'}</td><td class="r">${c.sqft.toLocaleString()}</td><td class="r">${Number.isFinite(c.estBeds) ? c.estBeds : '—'}</td><td class="r">${c.built || '—'}</td>${house ? `<td>${BSMT[c.bsmt]}</td><td>${c.garage ? 'Yes' : 'No'}</td>` : ''}${type === 'D' || type === 'S' ? `<td class="r">${c.lot ? c.lot.toLocaleString() : '—'}</td>` : ''}<td>${extrasTxt(c, type)}</td><td class="r">${money(round1k(c.value))}<span class="adjs">assessed ${money(round1k(c.assessed))}</span></td><td class="r">${Math.round(c.sim.pct * 100)}%</td><td>${c.diffs.length ? c.diffs.map(d => `<span class="chip">${d}</span>`).join('') : '<span class="nodiff">None</span>'}</td><td class="r"><b>${money(round1k(c.adjusted))}</b><span class="adjs">${adjs}</span></td><td class="r">${Math.round(c.w * 100)}%</td></tr>`;
     }).join('');
     $('#comps').innerHTML = head + `<tbody>${subj}${body}</tbody>` + `<tfoot><tr><td colspan="16" class="note" style="border:0">* Bedrooms in city records are estimated from the room count. Values are 2025 assessments brought to today, not sale prices.</td></tr></tfoot>`;
     renderMap(r);
@@ -767,9 +742,9 @@ button.mhead:hover { color: var(--accent); }
 
   function renderAreaFacts(rec, ctx) {
     const rows = [
-      ['Median home value, 2021 Census', money(rec.v21)],
+      ['Median home value, 2021 Census', money(round1k(rec.v21))],
       [`Price change since May 2021 (${rec.mkt})`, pct(ctx.last / rec.v21 - 1)],
-      ['Typical home today', money(ctx.last * ctx.fwdFactor)],
+      ['Typical home today', money(round1k(ctx.last * ctx.fwdFactor))],
       ['Most common bedroom count', Number.isFinite(rec.tb) ? String(rec.tb) : '—'],
       ['Median year built', rec.y ? String(rec.y) : '—']
     ];
@@ -794,11 +769,11 @@ button.mhead:hover { color: var(--accent); }
     const raw = String(inputs.postal || '').trim(), pc = parsePostal(raw);
     if (!pc) {
       hint.className = 'hint' + (raw ? ' err' : '');
-      hint.textContent = !raw ? 'Winnipeg postal codes start with R2 or R3.' : 'Enter a Winnipeg postal code, like R3T 2N2 or R3T.';
+      hint.textContent = !raw ? 'Winnipeg postal codes start with R2 or R3' : 'Enter a Winnipeg postal code, like R3T 2N2 or R3T';
       showMessage('Enter a postal code to see an estimate.'); return;
     }
     if (!isWinnipeg(pc.key)) {
-      hint.className = 'hint err'; hint.textContent = 'This estimator covers Winnipeg only (postal codes starting R2 or R3).';
+      hint.className = 'hint err'; hint.textContent = 'This estimator covers Winnipeg only (postal codes starting R2 or R3)';
       showMessage(`${pc.display} is outside Winnipeg. Estimates are only given where real property records are available.`, true); return;
     }
     let rec;
@@ -815,9 +790,9 @@ button.mhead:hover { color: var(--accent); }
       let loc = null, exactKey = null;
       if (h.street && h.street.trim()) {
         const hit = await findAddress(h.street);
-        if (hit) { loc = hit; exactKey = hit.key; sHint.className = 'hint ok'; sHint.textContent = 'Found in Winnipeg property records.'; }
+        if (hit) { loc = hit; exactKey = hit.key; sHint.className = 'hint ok'; sHint.textContent = 'Found in Winnipeg property records'; }
         else { sHint.className = 'hint err'; sHint.textContent = 'Not found in Winnipeg records; using the postal area centre. Check the number and street name.'; }
-      } else { sHint.className = 'hint'; sHint.textContent = 'Pinpoints the home so the closest comparables are used.'; }
+      } else { sHint.className = 'hint'; sHint.textContent = 'Pinpoints the home so the closest comparables are used'; }
       if (!loc && rec.g) loc = { lat: rec.g[0], lon: rec.g[1] };
       if (loc) { const near = await homesNear(loc, 3); if (my !== runId) return; r = estimateComps(h, loc, near, exactKey, asOf); }
     } catch (e) {
@@ -829,9 +804,6 @@ button.mhead:hover { color: var(--accent); }
     if (!r) { showMessage(`Not enough similar ${TYPE_LABEL[h.type].toLowerCase()} homes within 3 km to give a reliable estimate. Check the property type and details, or add the street address.`, true); return; }
     ['#secComps', '#secBuild', '#secTrend'].forEach(s => $(s).hidden = false);
     renderVerdict(r, h, rec, ctx);
-    // Flicker on the first estimate and whenever the estimate changes
-    const key = round1k(r.est) + '|' + h.type;
-    if (key !== lastEstKey) { lastEstKey = key; flicker(r, h); }
     renderComps(r, h); renderBuildComps(r, h);
     try { renderTrend(r, h, rec); } catch (e) { $('#trendNote').textContent = 'The value chart could not be drawn. Reload the page to try again.'; }
     renderAreaFacts(rec, ctx);
