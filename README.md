@@ -1,20 +1,53 @@
 # Home Value Estimator (Winnipeg)
 
-`site/home-value.html` estimates a Winnipeg home's value (postal codes R2*, R3*) from the most similar nearby homes in the City of Winnipeg assessment records, adjusted with feature values measured by a local regression. Other postal codes are turned away, because no property-level data is available for them. It reads `site/data/wpg/` (built by `build_winnipeg.py`) and `site/data/ca.json` (built by `build_canada.py`; used for the Winnipeg CREA price index, postal-area centroids and Census facts).
+**Live site: https://myproject-ashy-eight-51.vercel.app**
 
-Live page: https://claude.ai/artifact/Bt2Cd2C37qwDMk9gFwMg22
+Estimates what a Winnipeg home is worth (postal codes starting R2 or R3). It finds the most similar nearby homes in the City of Winnipeg assessment records, then adjusts for differences in size, age, basement, garage and other features using values measured for each neighbourhood. Other postal codes are turned away because there's no property-level data for them.
 
-To run it locally, double-click `Open Home Value Estimator.command`. It serves `site/` at http://localhost:8765/home-value.html; close the Terminal window to stop it. Opening `home-value.html` directly won't work because browsers block a file-opened page from reading its data files.
+## How the project is laid out
 
-## Deploying
+| Path | What it is |
+| --- | --- |
+| `site/home-value.html` | The page you edit |
+| `site/data/` | Data the page reads: `ca.json` (CREA price index, postal-area centroids, Census facts) and `wpg/` (Winnipeg homes and feature values) |
+| `deploy/` | The published copy of the site. Vercel serves this folder. |
+| `build_canada.py` | Builds `site/data/ca.json` |
+| `build_winnipeg.py` | Builds `site/data/wpg/` |
+| `Open Home Value Estimator.command` | Runs the site on your own computer |
 
-`deploy/` is a copy of the site ready to upload to any static host: `index.html` (= `site/home-value.html`), `data/ca.json` and `data/wpg/`. After changing the page or data, refresh it:
+## Running it locally
 
-```sh
-rm -rf deploy && mkdir -p deploy/data/wpg && cp site/home-value.html deploy/index.html && cp site/data/ca.json deploy/data/ && cp site/data/wpg/*.json deploy/data/wpg/ && touch deploy/.nojekyll
-```
+Double-click `Open Home Value Estimator.command`. It opens http://localhost:8765/home-value.html in your browser. Close the Terminal window to stop it.
 
-## Refreshing the data (CREA updates monthly; Census is fixed at 2021)
+Opening `home-value.html` directly won't work, because browsers block a page opened from a file from reading its data files.
+
+## Deploying to Vercel
+
+The site is hosted on Vercel and connected to this GitHub repo. **Every push to `main` redeploys the site automatically.**
+
+Vercel project settings (Settings → Build & Deployment):
+- Root Directory: `deploy`
+- Framework Preset: `Other`
+- Build, Output and Install commands: no overrides (it's plain HTML with no build step)
+
+To publish a change:
+
+1. Edit `site/home-value.html` or rebuild the data (see below).
+2. Copy the site into `deploy/`:
+
+   ```sh
+   rm -rf deploy && mkdir -p deploy/data/wpg && cp site/home-value.html deploy/index.html && cp site/data/ca.json deploy/data/ && cp site/data/wpg/*.json deploy/data/wpg/ && touch deploy/.nojekyll
+   ```
+
+3. Commit and push to `main`. Vercel shows the new version within a minute.
+
+If the site shows `404 NOT_FOUND`, check that Root Directory is still `deploy`, then redeploy: Deployments → "…" on the newest deployment → Redeploy.
+
+## Refreshing the data
+
+CREA updates its price index monthly, and the City of Winnipeg reassesses every 2 years. The Census data is fixed at 2021.
+
+### Canada-wide data (`ca.json`)
 
 ```sh
 RAW=~/valuation-raw; mkdir -p $RAW/crea $RAW/wiki && cd $RAW
@@ -29,12 +62,12 @@ for L in A B C E G H J K L M N P R S T V X Y; do
   curl -o wiki/$L.html "https://en.wikipedia.org/w/index.php?title=List_of_postal_codes_of_Canada:_${L}&action=raw"; done
 # FSA centroids (GeoNames, CC BY 4.0)
 mkdir -p geo && curl -o geo/CA.zip https://download.geonames.org/export/zip/CA.zip && (cd geo && unzip -o CA.zip)
-cd "/Users/maxinehong/Desktop/Valuation Project"
+cd "<path to this project>"
 python3 build_canada.py $RAW site/data
 mv site/data/crea_typed.json $RAW/   # input for the Winnipeg build, not published
 ```
 
-## Winnipeg comparable homes (city reassesses every 2 years; CREA factor updates monthly)
+### Winnipeg homes (`wpg/`)
 
 ```sh
 mkdir -p $RAW/wpg
@@ -45,9 +78,9 @@ curl -G "https://data.winnipeg.ca/resource/d4mq-wa44.csv" \
 python3 build_winnipeg.py $RAW site/data
 ```
 
-`build_winnipeg.py` also measures area rates (what each feature adds to value) for every property type: a regression of log assessed value on size, rooms, age, basement, garage, lot, air conditioning, fireplace and pool, fitted for the whole city, each of the 10 market regions and each of the 214 neighbourhoods. Each smaller area's rates are pulled toward the larger area's by a prior worth 60 homes (`PRIOR_HOMES`). The rates are stored in `site/data/wpg/meta.json` under `rates`.
+`build_winnipeg.py` also measures what each feature adds to a home's value, for every property type. It fits a regression of log assessed value on size, rooms, age, basement, garage, lot, air conditioning, fireplace and pool for the whole city, each of the 10 market regions and each of the 214 neighbourhoods. Each smaller area's values are pulled toward the larger area's by a prior worth 60 homes (`PRIOR_HOMES`). The results are stored in `site/data/wpg/meta.json` under `rates`.
 
-Then republish the page with `site/data/ca.json` and everything in `site/data/wpg/`.
+After rebuilding either data set, copy it into `deploy/` and push (see **Deploying to Vercel**).
 
 ## Sources
 - Statistics Canada, 2021 Census Profile by forward sortation area
