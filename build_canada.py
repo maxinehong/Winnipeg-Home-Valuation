@@ -246,7 +246,6 @@ def main(raw, out):
     book = read_xlsx(os.path.join(raw, "crea", "Seasonally Adjusted (M).xlsx"))
 
     regions = {}
-    bench = {}  # latest benchmark price by property type
     typed = {}  # monthly HPI by property type (for time-adjusting assessments)
     end = None
     for sheet, rows in book.items():
@@ -257,14 +256,6 @@ def main(raw, out):
         last = series[-1][0]
         end = last if end is None or last > end else end
         live = [r for r in rows[1:] if r and r[0] and len(r) > ci and r[ci]]
-        lr = live[-1]
-        b = {}
-        for code, col in (("c", "Composite_Benchmark_SA"), ("d", "Single_Family_Benchmark_SA"),
-                          ("t", "Townhouse_Benchmark_SA"), ("a", "Apartment_Benchmark_SA")):
-            j = head.index(col) if col in head else -1
-            if j >= 0 and len(lr) > j and lr[j]:
-                b[code] = round(float(lr[j]))
-        bench[sheet] = b
         t = {}
         for code, col in (("d", "Single_Family_HPI_SA"), ("t", "Townhouse_HPI_SA"), ("a", "Apartment_HPI_SA")):
             j = head.index(col) if col in head else -1
@@ -291,6 +282,8 @@ def main(raw, out):
     fsas = {}
     used = set()
     for fsa, d in census.items():
+        if not fsa.startswith(("R2", "R3")):  # the page only serves Winnipeg; the rest was 98% of ca.json
+            continue
         v = d.get("1474")
         if not v or v <= 0:
             continue
@@ -318,7 +311,6 @@ def main(raw, out):
             "n": region_name(key),
             "h": [s.get(mo) for mo in months],
             "c": s.get("2021-05"),  # census reference month (May 2021)
-            "bm": bench.get(key, {}),  # latest benchmark price by type: c composite, d single-family, t townhouse, a apartment
         }
 
     os.makedirs(out, exist_ok=True)

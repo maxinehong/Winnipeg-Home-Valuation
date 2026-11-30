@@ -9,7 +9,7 @@ Estimates what a Winnipeg home is worth (postal codes starting R2 or R3). It fin
 | Path | What it is |
 | --- | --- |
 | `site/home-value.html` | The page you edit |
-| `site/data/` | Data the page reads: `ca.json` (CREA price index, postal-area centroids, Census facts) and `wpg/` (Winnipeg homes and feature values) |
+| `site/data/` | Data the page reads: `ca.json` (CREA price index, postal-area centroids and Census facts for the R2/R3 postal areas) and `wpg/` (Winnipeg homes and feature values) |
 | `deploy/` | The published copy of the site. Vercel serves this folder. |
 | `build_canada.py` | Builds `site/data/ca.json` |
 | `build_winnipeg.py` | Builds `site/data/wpg/` |
@@ -47,7 +47,9 @@ If the site shows `404 NOT_FOUND`, check that Root Directory is still `deploy`, 
 
 CREA updates its price index monthly, and the City of Winnipeg reassesses every 2 years. The Census data is fixed at 2021.
 
-### Canada-wide data (`ca.json`)
+### Postal-area data (`ca.json`)
+
+`build_canada.py` reads the Canada-wide downloads but writes only Winnipeg's R2/R3 postal areas, the only ones the page serves.
 
 ```sh
 RAW=~/valuation-raw; mkdir -p $RAW/crea $RAW/wiki && cd $RAW
