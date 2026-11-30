@@ -1,0 +1,11 @@
+# Mac system files
+.DS_Store
+
+# Old US version (no longer used)
+build_data.py
+site/data/z*.json
+site/data/meta.json
+comps-workbench.html
+
+# Python cache
+__pycache__/

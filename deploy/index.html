@@ -384,7 +384,11 @@ button.mhead:hover { color: var(--accent); }
 
   const cache = {};
   function getJSON(path) {
-    if (!cache[path]) cache[path] = fetch(path, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { delete cache[path]; throw e; });
+    if (!cache[path]) cache[path] = fetch(path, { cache: 'no-cache' }).then(r => {
+      const where = new URL(path, location.href).href;
+      if (!r.ok) throw new Error(`${where} returned ${r.status}${r.status === 404 ? ' (file not found: check that the data folder was uploaded next to the page)' : ''}`);
+      return r.json().catch(() => { throw new Error(`${where} is not valid data (the upload may be incomplete or the server returned a web page instead)`); });
+    }, e => { throw new Error(location.protocol === 'file:' ? 'the page was opened straight from a file, and browsers block it from reading its data; use the launcher or a web host' : `could not reach ${new URL(path, location.href).href}`); }).catch(e => { delete cache[path]; throw e; });
     return cache[path];
   }
 
@@ -799,7 +803,7 @@ button.mhead:hover { color: var(--accent); }
       showMessage(`${pc.display} is outside Winnipeg. Estimates are only given where real property records are available.`, true); return;
     }
     let rec;
-    try { rec = await getFSA(pc.key); } catch (e) { if (my === runId) { hint.className = 'hint err'; hint.textContent = 'Market data could not load. Check your connection and edit any field to retry.'; showMessage('Market data could not load.', true); } return; }
+    try { rec = await getFSA(pc.key); } catch (e) { if (my === runId) { hint.className = 'hint err'; hint.textContent = 'Market data could not load. Check your connection and edit any field to retry.'; showMessage(`Market data could not load: ${e.message}.`, true); } return; }
     if (my !== runId) return;
     if (!rec) { hint.className = 'hint err'; hint.textContent = `No Census home values for ${pc.key}. Some rural, business-only or low-population areas aren't published.`; showMessage(`No market data for ${pc.display}.`, true); return; }
     hint.className = 'hint ok'; hint.textContent = `${rec.c}, ${rec.s} · ${rec.k}`;
