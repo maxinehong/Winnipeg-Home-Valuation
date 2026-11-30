@@ -23,6 +23,7 @@ import zipfile
 import xml.etree.ElementTree as ET
 
 YEARS = 10
+CITY_FSAS = ("R2", "R3", "T5", "T6")  # Winnipeg, Edmonton
 PROV_BY_LETTER = {
     "A": "NL", "B": "NS", "C": "PE", "E": "NB", "G": "QC", "H": "QC", "J": "QC",
     "K": "ON", "L": "ON", "M": "ON", "N": "ON", "P": "ON", "R": "MB", "S": "SK",
@@ -282,7 +283,7 @@ def main(raw, out):
     fsas = {}
     used = set()
     for fsa, d in census.items():
-        if not fsa.startswith(("R2", "R3")):  # the page only serves Winnipeg; the rest was 98% of ca.json
+        if not fsa.startswith(CITY_FSAS):  # the page only serves these cities; the rest of Canada was 98% of ca.json
             continue
         v = d.get("1474")
         if not v or v <= 0:

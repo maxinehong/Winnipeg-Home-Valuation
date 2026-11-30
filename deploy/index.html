@@ -201,9 +201,9 @@ button.mhead:hover { color: var(--accent); }
 
 <div class="wrap">
   <header class="top">
-    <span class="eyebrow">Winnipeg homes · comparable properties nearby</span>
+    <span class="eyebrow">Winnipeg and Edmonton homes · comparable properties nearby</span>
     <h1>Home Value Estimator</h1>
-    <p>Enter a Winnipeg postal code and the home's details. The estimate comes from the most similar homes close by, differing in only one or two ways, each adjusted for its differences using values measured from nearby homes. All figures are in Canadian dollars.</p>
+    <p>Enter a Winnipeg or Edmonton postal code and the home's details. The estimate comes from the most similar homes close by, differing in only one or two ways, each adjusted for its differences using values measured from nearby homes. All figures are in Canadian dollars.</p>
   </header>
 
   <div class="top-grid">
@@ -213,7 +213,7 @@ button.mhead:hover { color: var(--accent); }
         <div class="field">
           <label for="f-postal">Postal code</label>
           <input id="f-postal" type="search" autocomplete="postal-code" autocapitalize="characters" spellcheck="false" maxlength="10" placeholder="e.g. R3T 2N2">
-          <span class="hint" id="addrHint">Winnipeg postal codes start with R2 or R3</span>
+          <span class="hint" id="addrHint">Winnipeg postal codes start with R2 or R3, Edmonton with T5 or T6</span>
         </div>
         <div class="field">
           <label for="f-street">Street address <span style="font-weight:400">(optional)</span></label>
@@ -231,8 +231,8 @@ button.mhead:hover { color: var(--accent); }
         </div>
         <div class="field"><label for="f-sqft">Living area (sq ft)</label><input id="f-sqft" type="number" inputmode="numeric" min="200" step="10"><span class="hint">Above grade, excluding basement</span></div>
         <div class="field"><label for="f-built">Year built</label><input id="f-built" type="number" inputmode="numeric" min="1800" step="1"></div>
-        <div class="field"><label for="f-beds">Bedrooms</label><input id="f-beds" type="number" inputmode="numeric" min="0" step="1"></div>
-        <div class="field"><label for="f-baths">Bathrooms</label><input id="f-baths" type="number" inputmode="decimal" min="0" step="0.5"><span class="hint">Half bath = 0.5</span></div>
+        <div class="field" data-feat="beds"><label for="f-beds">Bedrooms</label><input id="f-beds" type="number" inputmode="numeric" min="0" step="1"></div>
+        <div class="field" data-feat="baths"><label for="f-baths">Bathrooms</label><input id="f-baths" type="number" inputmode="decimal" min="0" step="0.5"><span class="hint">Half bath = 0.5</span></div>
         <div class="group-label">Condition and renovation</div>
         <div class="field wide"><label for="f-cond">Overall condition</label>
           <select id="f-cond">
@@ -259,17 +259,17 @@ button.mhead:hover { color: var(--accent); }
         <div class="field" data-house><label for="f-garage">Garage spaces</label>
           <select id="f-garage"><option value="0">No garage</option><option value="1">1</option><option value="2">2</option><option value="3">3 or more</option></select>
         </div>
-        <div class="field wide" data-house><label for="f-bsmt">Basement</label>
+        <div class="field wide" data-house data-feat="bsmt"><label for="f-bsmt">Basement</label>
           <select id="f-bsmt"><option value="2">Finished</option><option value="1">Unfinished</option><option value="0">No basement</option></select>
         </div>
-        <div class="group-label">Other features</div>
-        <div class="field" data-house><label for="f-ac">Air conditioning</label>
+        <div class="group-label" data-feat="fp">Other features</div>
+        <div class="field" data-house data-feat="ac"><label for="f-ac">Air conditioning</label>
           <select id="f-ac"><option value="">Not sure</option><option value="1">Yes</option><option value="0">No</option></select>
         </div>
-        <div class="field"><label for="f-fp">Fireplace</label>
+        <div class="field" data-feat="fp"><label for="f-fp">Fireplace</label>
           <select id="f-fp"><option value="">Not sure</option><option value="1">Yes</option><option value="0">No</option></select>
         </div>
-        <div class="field" data-house><label for="f-pool">Pool</label>
+        <div class="field" data-house data-feat="pool"><label for="f-pool">Pool</label>
           <select id="f-pool"><option value="">Not sure</option><option value="1">Yes</option><option value="0">No</option></select>
         </div>
         <div class="field wide" id="sampleRow" hidden>
@@ -324,14 +324,14 @@ button.mhead:hover { color: var(--accent); }
     <div class="panel-head"><h2 id="h-method">Method</h2></div>
     <div class="method">
       <div class="mitem"><h3><button type="button" class="mhead" aria-expanded="false"><span class="plus" aria-hidden="true"></span>Comparable homes</button></h3><div class="mbody"><p>Every home of the same type within 3 km is checked against yours on size, bedrooms, age, basement, garage and lot. Only homes with at most two differences qualify, and the search starts within a few hundred metres and widens only until 6 good matches are found.</p></div></div>
-      <div class="mitem"><h3><button type="button" class="mhead" aria-expanded="false"><span class="plus" aria-hidden="true"></span>Values used</button></h3><div class="mbody"><p>Each comparable's 2025 city assessment, which estimates market value as of April 1, 2025, is brought to today with the CREA MLS® Home Price Index for Winnipeg for that property type.</p></div></div>
-      <div class="mitem"><h3><button type="button" class="mhead" aria-expanded="false"><span class="plus" aria-hidden="true"></span>Adjusting the differences</button></h3><div class="mbody"><p>What each feature is worth is measured separately for every Winnipeg neighbourhood: a regression of 2025 assessed values on size, rooms, age, basement, garage, lot, air conditioning, fireplace and pool, fitted on all homes of the same type in that neighbourhood. Where a neighbourhood has few homes of that type, its rates are pulled toward its market region's (the region counts as 60 homes of evidence), so they don't swing on a handful of homes. Bathrooms, condition and extra garage spaces aren't in city records, so they use standard rates that are assumptions, not measurements.</p></div></div>
+      <div class="mitem"><h3><button type="button" class="mhead" aria-expanded="false"><span class="plus" aria-hidden="true"></span>Values used</button></h3><div class="mbody"><p>Each comparable's city assessment is brought to today with the CREA MLS® Home Price Index for its city and property type. Winnipeg's 2025 assessments estimate market value as of April 1, 2025; Edmonton's 2026 assessments as of July 1, 2025.</p></div></div>
+      <div class="mitem"><h3><button type="button" class="mhead" aria-expanded="false"><span class="plus" aria-hidden="true"></span>Adjusting the differences</button></h3><div class="mbody"><p>What each feature is worth is measured separately for every neighbourhood: a regression of assessed values on the features the city records, fitted on all homes of the same type in that neighbourhood. In Winnipeg that is size, rooms, age, basement, garage, lot, air conditioning, fireplace and pool; in Edmonton, size, age, garage and lot. Where a neighbourhood has few homes of that type, its rates are pulled toward its Winnipeg market region's or Edmonton ward's (the larger area counts as 60 homes of evidence), so they don't swing on a handful of homes. Bathrooms, condition and extra garage spaces aren't in city records, so they use standard rates that are assumptions, not measurements.</p></div></div>
       <div class="mitem"><h3><button type="button" class="mhead" aria-expanded="false"><span class="plus" aria-hidden="true"></span>Condition</button></h3><div class="mbody"><p>You rate your home's condition from 1 to 4. City records don't include condition, so the comparables are treated as 2 – Average, which is what their assessments describe: a typical home of that age and type. Your home is then adjusted against them: a 1 is worth about 10% less than a 2, a 3 about 8% more and a 4 about 15% more. These percentages are assumptions, not measured from data.</p></div></div>
       <div class="mitem"><h3><button type="button" class="mhead" aria-expanded="false"><span class="plus" aria-hidden="true"></span>Blending</button></h3><div class="mbody"><p>Closer homes with fewer differences and smaller adjustments get more weight. The range reflects how much the adjusted comparables disagree.</p></div></div>
       <div class="mitem"><h3><button type="button" class="mhead" aria-expanded="false"><span class="plus" aria-hidden="true"></span>Similarity score</button></h3><div class="mbody"><p>Each feature scores 0–100%: size (0% at 50% apart), bedrooms (0% at 3 apart), age (0% at 40 years apart), basement (finished vs unfinished 50%), garage, lot (0% at double or half), and distance (0% at 3 km). The score is the average across features and comparables. The scoring scales are set by us, not measured from data.</p></div></div>
-      <div class="mitem"><h3><button type="button" class="mhead" aria-expanded="false"><span class="plus" aria-hidden="true"></span>Bedrooms in city records</button></h3><div class="mbody"><p>Winnipeg records list rooms, not bedrooms. Bedrooms are estimated as rooms minus 3 (living room, kitchen and one other room). This is a common convention; city records have no bedroom counts to check it against.</p></div></div>
+      <div class="mitem"><h3><button type="button" class="mhead" aria-expanded="false"><span class="plus" aria-hidden="true"></span>What each city records</button></h3><div class="mbody"><p>Winnipeg records list rooms, not bedrooms. Bedrooms are estimated as rooms minus 3 (living room, kitchen and one other room), a common convention that city records can't confirm. Edmonton records have no rooms, basement, air conditioning, fireplace or pool, so those and bathrooms aren't compared there, and don't separate semi-detached from detached homes. Edmonton's floor area is gross area measured from the outside walls, a little more than the living area you enter, so Edmonton estimates may run slightly low.</p></div></div>
     </div>
-    <p class="sources">Data: City of Winnipeg Assessment Parcels (open data, 2025 assessment roll). Statistics Canada, 2021 Census Profile by forward sortation area (median value of dwellings, period of construction, bedrooms). CREA MLS® Home Price Index, seasonally adjusted, by market and property type. GeoNames postal code centroids (CC BY 4.0). Area names from Wikipedia's lists of Canadian postal codes (CC BY-SA). This is an automated estimate for planning, not an appraisal. It can't see condition, views or upgrades beyond what you enter.</p>
+    <p class="sources">Data: City of Winnipeg Assessment Parcels (open data, 2025 assessment roll). City of Edmonton Property Assessment Data and Property Information (open data, 2026 assessment roll). Statistics Canada, 2021 Census Profile by forward sortation area (median value of dwellings, period of construction, bedrooms). CREA MLS® Home Price Index, seasonally adjusted, by market and property type. GeoNames postal code centroids (CC BY 4.0). Area names from Wikipedia's lists of Canadian postal codes (CC BY-SA). This is an automated estimate for planning, not an appraisal. It can't see condition, views or upgrades beyond what you enter.</p>
   </section>
 </div>
 
@@ -402,19 +402,28 @@ button.mhead:hover { color: var(--accent); }
       a: Rg.h.map(x => x ? v21 * x / Rg.c : null)
     };
   }
-  const isWinnipeg = fsa => /^R[23]/.test(fsa);
+  // Cities with property-level records. `missing`: features that city doesn't publish (not compared or adjusted there).
+  const CITIES = {
+    wpg: { name: 'Winnipeg', fsa: /^R[23]/, region: 'market region', since: 'April 2025', missing: [],
+      foot: '* Bedrooms are estimated from the room count in city records. Values are 2025 assessments brought to today, not sale prices.' },
+    edm: { name: 'Edmonton', fsa: /^T[56]/, region: 'ward', since: 'July 2025', missing: ['beds', 'baths', 'bsmt', 'ac', 'fp', 'pool'],
+      foot: 'Sq ft for comparables is gross area measured from the outside walls. Values are 2026 assessments (valued July 1, 2025) brought to today, not sale prices.' }
+  };
+  const cityOf = fsa => Object.keys(CITIES).find(k => CITIES[k].fsa.test(fsa));
+  let curCity = null;
 
   const STREET_TYPES = { ST: 'STREET', AVE: 'AVENUE', AV: 'AVENUE', RD: 'ROAD', DR: 'DRIVE', CRES: 'CRESCENT', CR: 'CRESCENT', BLVD: 'BOULEVARD', PL: 'PLACE', CRT: 'COURT', CT: 'COURT', LN: 'LANE', TERR: 'TERRACE', TER: 'TERRACE', PKWY: 'PARKWAY', HWY: 'HIGHWAY', CIR: 'CIRCLE', GDNS: 'GARDENS', GR: 'GROVE', SQ: 'SQUARE', TRL: 'TRAIL', PT: 'POINT', HTS: 'HEIGHTS', BND: 'BEND', CV: 'COVE', LNDG: 'LANDING', RDG: 'RIDGE', N: 'NORTH', S: 'SOUTH', E: 'EAST', W: 'WEST' };
   function normAddress(s) {
     s = String(s || '').split(',')[0].toUpperCase().replace(/[.#]/g, ' ').replace(/^\s*(UNIT|APT|SUITE)\s*\S+\s+/, '').replace(/^\s*\d+\s*-\s*/, '');
     return s.split(/\s+/).filter(Boolean).map(w => STREET_TYPES[w] || w).join(' ');
   }
-  async function findAddress(street) {
-    const meta = await getJSON('data/wpg/meta.json');
+  async function findAddress(street, dir) {
+    const meta = await getJSON(`data/${dir}/meta.json`);
     const a = normAddress(street);
-    const m = a.match(/^\d+[A-Z]?\s+(\S)/);
+    // Index file: the street's first letter, or its first two digits for numbered streets (as in build_winnipeg.py)
+    const m = a.match(/^\d+[A-Z]?\s+(\d\d|\S)/);
     if (!m || !meta.letters.includes(m[1])) return null;
-    const idx = await getJSON(`data/wpg/a_${m[1]}.json`);
+    const idx = await getJSON(`data/${dir}/a_${m[1]}.json`);
     const hit = idx[a];
     return hit ? { lat: hit[0], lon: hit[1], key: a } : null;
   }
@@ -423,16 +432,16 @@ button.mhead:hover { color: var(--accent); }
   const distKm = (a, b) => Math.hypot((a.lat - b.lat) * KM_LAT, (a.lon - b.lon) * kmLon(a.lat));
   // Editing any field other than the address reruns the estimate at the same spot, so keep the last result.
   let nearCache = null;
-  async function homesNear(loc, km) {
-    const ck = `${loc.lat},${loc.lon},${km}`;
+  async function homesNear(loc, km, dir) {
+    const ck = `${dir},${loc.lat},${loc.lon},${km}`;
     if (nearCache && nearCache.ck === ck) return nearCache.val;
-    const meta = await getJSON('data/wpg/meta.json');
+    const meta = await getJSON(`data/${dir}/meta.json`);
     const dLat = km / KM_LAT, dLon = km / kmLon(loc.lat);
     const i0 = Math.floor((loc.lat - dLat - meta.lat0) / meta.dlat), i1 = Math.floor((loc.lat + dLat - meta.lat0) / meta.dlat);
     const j0 = Math.floor((loc.lon - dLon - meta.lon0) / meta.dlon), j1 = Math.floor((loc.lon + dLon - meta.lon0) / meta.dlon);
     const keys = [], have = new Set(meta.tiles);
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (have.has(`${i}_${j}`)) keys.push(`${i}_${j}`);
-    const tiles = await Promise.all(keys.map(k => getJSON(`data/wpg/t_${k}.json`)));
+    const tiles = await Promise.all(keys.map(k => getJSON(`data/${dir}/t_${k}.json`)));
     const out = [];
     tiles.forEach(t => t.forEach(r => {
       const h = { address: r[0], nbhd: meta.nbhd[r[1]], type: r[2], style: r[3], sqft: r[4], rooms: r[5], built: r[6], bsmt: r[7], garage: r[8], lot: r[9], assessed: r[10] * 100, lat: r[11], lon: r[12], nbIdx: r[1], ac: r[13] & 1, fp: (r[13] >> 1) & 1, pool: (r[13] >> 2) & 1 };
@@ -471,7 +480,7 @@ button.mhead:hover { color: var(--accent); }
   const FEAT = Object.fromEntries(FEATS.map(f => [f.k, f]));
   const yn = v => v === '1' || v === 1 ? 1 : v === '0' || v === 0 ? 0 : NaN;
 
-  /* ---------- Comparable-homes model (Winnipeg) ---------- */
+  /* ---------- Comparable-homes model ---------- */
   function subjectAsHome(h) {
     return {
       sqft: num(h.sqft), rooms: fin(h.beds) ? num(h.beds) + 3 : NaN, built: num(h.built),
@@ -485,7 +494,7 @@ button.mhead:hover { color: var(--accent); }
     if (Number.isFinite(s.estBeds) && Number.isFinite(c.estBeds) && Math.abs(c.estBeds - s.estBeds) >= 1) d.push('Bedrooms');
     if (Number.isFinite(s.built) && c.built && Math.abs(c.built - s.built) > 10) d.push('Age');
     if (type !== 'A') {
-      if (c.bsmt !== s.bsmt) d.push('Basement');
+      if (Number.isFinite(s.bsmt) && c.bsmt !== s.bsmt) d.push('Basement');
       if (c.garage !== s.garage) d.push('Garage');
       if ((type === 'D' || type === 'S') && s.lot > 0 && c.lot > 0 && Math.abs(Math.log(c.lot / s.lot)) > 0.25) d.push('Lot');
       if (Number.isFinite(s.ac) && c.ac !== s.ac) d.push('AC');
@@ -513,8 +522,11 @@ button.mhead:hover { color: var(--accent); }
     return { pct: vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : NaN, parts: p };
   }
 
-  function estimateComps(h, loc, near, exactKey, asOf) {
-    const type = h.type, s = subjectAsHome(h), yr = asOf.getFullYear();
+  function estimateComps(h, loc, near, exactKey, asOf, city) {
+    // Edmonton records don't separate semi-detached homes, so they are compared with all houses there
+    const type = near.meta.rates[h.type] ? h.type : 'D', s = subjectAsHome(h), yr = asOf.getFullYear();
+    // Features the city doesn't record are left out of matching and adjusting
+    city.missing.forEach(k => { if (k === 'beds') { s.estBeds = NaN; s.rooms = NaN; } else s[k] = NaN; });
     const sameType = near.homes.filter(x => x.type === type && !(exactKey && x.key === exactKey));
     if (sameType.length < 10) return null;
 
@@ -568,7 +580,8 @@ button.mhead:hover { color: var(--accent); }
       adj.extras = ['ac', 'fp', 'pool'].filter(k => k in beta).reduce((a, k) => a + eff(k, s[k] - c[k]), 0);
       // Not in city records: compare to what's typical for the comparable's estimated bedrooms
       const typBaths = TYPICAL_BATHS[clamp(Math.round(Number.isFinite(c.estBeds) ? c.estBeds : 3), 1, 6)];
-      adj.baths = fin(h.baths) ? clamp(num(h.baths) - typBaths, -2, 2) * R.bath * c.value : 0;
+      // Typical baths come from the comparable's bedrooms, so a city without bedroom counts gets no bath adjustment
+      adj.baths = fin(h.baths) && !city.missing.includes('baths') ? clamp(num(h.baths) - typBaths, -2, 2) * R.bath * c.value : 0;
       // Condition: city records have none, so comparables count as 2 – Average (a typical home of their age and type)
       adj.condition = condFactor(sc, 2) * c.value;
       c.sim = simScore(s, c, type);
@@ -592,14 +605,15 @@ button.mhead:hover { color: var(--accent); }
     if (!exactKey) issues.push('No street address matched, so comparables are searched around the centre of the postal area');
     if (radius > 1.5) issues.push(`Few similar homes nearby; the search widened to ${radius} km`);
     if (comps.length < 5) issues.push(`Only ${comps.length} close matches were found`);
-    if (area.n < 100) issues.push(`Only ${area.n} ${TYPE_LABEL[type].toLowerCase()} homes in ${area.nbhd}, so its feature rates lean partly on the ${area.region} market region's`);
+    if (area.n < 100) issues.push(`Only ${area.n} ${TYPE_LABEL[type].toLowerCase()} homes in ${area.nbhd}, so its feature rates lean partly on the ${area.region} ${city.region}'s`);
+    if (type !== h.type) issues.push(`${city.name} records don't separate semi-detached from detached homes, so all houses nearby are compared`);
 
     const avg = k => comps.reduce((a, c) => a + c.w * c.adj[k], 0);
     const similarity = comps.reduce((a, c) => a + c.sim.pct, 0) / comps.length;
     const simParts = {};
     Object.keys(SIM_LABELS).forEach(k => { const v = comps.map(c => c.sim.parts[k]).filter(Number.isFinite); if (v.length) simParts[k] = v.reduce((a, b) => a + b, 0) / v.length; });
     return {
-      mode: 'comps', est, similarity, simParts, low: est - half, high: est + half, conf, issues, comps, radius, maxDiffs, beta, cityBeta, feats, area,
+      mode: 'comps', type, city, est, similarity, simParts, low: est - half, high: est + half, conf, issues, comps, radius, maxDiffs, beta, cityBeta, feats, area,
       others: sameType.filter(x => x.dist <= Math.max(radius, 0.5)).slice(0, 600), loc, s,
       base: comps.reduce((a, c) => a + c.w * c.value, 0),
       avgAdj: { size: avg('size'), rooms: avg('rooms'), age: avg('age'), bsmt: avg('bsmt'), garage: avg('garage'), lot: avg('lot'), baths: avg('baths'), condition: avg('condition'), extras: avg('extras') },
@@ -637,23 +651,23 @@ button.mhead:hover { color: var(--accent); }
   const row = (what, detail, v) => `<tr><td><span class="what">${esc(what)}</span><span class="detail">${esc(detail)}</span></td>${amtCell(v)}</tr>`;
 
   function renderBuildComps(r, h) {
-    const A = r.avgAdj, m = r.meta;
+    const A = r.avgAdj, m = r.meta, gone = k => r.city.missing.includes(k), notRec = `Not in ${r.city.name}'s property records, so no adjustment.`;
     const rows = [
-      `<tr class="base"><td><span class="what">Weighted average of ${r.comps.length} comparable homes</span><span class="detail">Their ${m.assessed.slice(0, 4)} city assessments brought to today with the CREA index for Winnipeg ${TYPE_LABEL[h.type].toLowerCase()} homes (${pct(m.factors[h.type] - 1)} since April 2025).</span></td><td class="amt">${money(round1k(r.base))}</td></tr>`,
+      `<tr class="base"><td><span class="what">Weighted average of ${r.comps.length} comparable homes</span><span class="detail">Their city assessments brought to today with the CREA index for ${r.city.name} ${TYPE_LABEL[r.type].toLowerCase()} homes (${pct(m.factors[r.type] - 1)} since ${r.city.since}).</span></td><td class="amt">${money(round1k(r.base))}</td></tr>`,
       row('Size', `Your ${num(h.sqft).toLocaleString()} sq ft vs the comparables, valued at ${FEAT.sqft.show(r.beta.sqft)} per 100 sq ft (measured for ${r.area.nbhd}).`, A.size),
-      row('Bedrooms / rooms', fin(h.beds) ? `${num(h.beds)} bedrooms vs the comparables' estimated bedrooms.` : 'Not entered.', A.rooms),
-      row('Bathrooms', fin(h.baths) ? `${num(h.baths)} baths vs what's typical for each comparable. Standard rate of ${pct(R.bath, 0)} per bath: an assumption, not measured, because bathrooms aren't in city records.` : 'Not entered.', A.baths),
+      row('Bedrooms / rooms', gone('beds') ? notRec : fin(h.beds) ? `${num(h.beds)} bedrooms vs the comparables' estimated bedrooms.` : 'Not entered.', A.rooms),
+      row('Bathrooms', gone('baths') ? notRec : fin(h.baths) ? `${num(h.baths)} baths vs what's typical for each comparable. Standard rate of ${pct(R.bath, 0)} per bath: an assumption, not measured, because bathrooms aren't in city records.` : 'Not entered.', A.baths),
       row('Age', fin(h.built) ? `Built ${num(h.built)} vs the comparables.` : 'Year built not entered.', A.age),
       row('Condition', `Your home: ${COND_LABEL[r.sc]}. Compared with the comparables, counted as 2 – Average because city records don't include condition. The condition percentages are assumptions, not measured.`, A.condition)
     ];
     if (h.type !== 'A') {
-      rows.push(row('Basement', `${BSMT[num(h.bsmt)]} basement vs the comparables.`, A.bsmt));
+      rows.push(row('Basement', gone('bsmt') ? notRec : `${BSMT[num(h.bsmt)]} basement vs the comparables.`, A.bsmt));
       rows.push(row('Garage', `${num(h.garage) ? num(h.garage) + (num(h.garage) >= 3 ? '+' : '') + ' space' + (num(h.garage) === 1 ? '' : 's') : 'No garage'} vs the comparables. Having a garage is valued at the ${r.area.nbhd} rate; extra spaces use an assumed ${pct(R.extraGarage, 1)} each, because city records show only whether a garage exists.`, A.garage));
       if (h.type === 'D' || h.type === 'S') rows.push(row('Lot', num(h.lot) > 0 ? `${num(h.lot).toLocaleString()} sq ft lot vs the comparables.` : 'Lot size not entered, so no adjustment.', A.lot));
     }
     const ex = h.type === 'A' ? [['fp', 'fireplace']] : [['ac', 'air conditioning'], ['fp', 'fireplace'], ['pool', 'pool']];
     const exTxt = ex.map(([k, l]) => `${l} ${yn(h[k]) === 1 ? 'yes' : yn(h[k]) === 0 ? 'no' : 'not sure'}`).join(', ');
-    rows.push(row(h.type === 'A' ? 'Fireplace' : 'Air conditioning, fireplace, pool', `Yours: ${exTxt}, vs the comparables, at ${r.area.nbhd} rates. "Not sure" makes no adjustment.`, A.extras));
+    rows.push(row(h.type === 'A' ? 'Fireplace' : 'Air conditioning, fireplace, pool', gone('fp') ? notRec : `Yours: ${exTxt}, vs the comparables, at ${r.area.nbhd} rates. "Not sure" makes no adjustment.`, A.extras));
     rows.push(`<tr class="total"><td>Estimated value (rounded to $1,000)</td><td class="amt">${money(round1k(r.est))}</td></tr>`);
     $('#build').innerHTML = `<thead><tr><th>Step</th><th class="r">Amount</th></tr></thead><tbody>${rows.join('')}</tbody>`;
     $('#buildNote').textContent = 'Average adjustment across the comparables, weighted as in the estimate';
@@ -661,18 +675,19 @@ button.mhead:hover { color: var(--accent); }
 
   const extrasTxt = (o, type) => { const t = [type !== 'A' && o.ac === 1 ? 'AC' : null, o.fp === 1 ? 'Fireplace' : null, type !== 'A' && o.pool === 1 ? 'Pool' : null].filter(Boolean); return t.length ? t.join(', ') : 'None'; };
   function renderComps(r, h) {
-    const s = r.s, type = h.type, house = type !== 'A';
-    $('#compsNote').textContent = `Same property type, within ${r.radius} km, at most ${r.maxDiffs} differences (AC, fireplace and pool not counted)`;
+    const s = r.s, type = h.type, house = type !== 'A', city = r.city, has = k => !city.missing.includes(k);
+    const bedsCol = has('beds'), bsmtCol = house && has('bsmt'), exCol = has('fp');
+    $('#compsNote').textContent = `Same property type, within ${r.radius} km, at most ${r.maxDiffs} differences${exCol ? ' (AC, fireplace and pool not counted)' : ''}`;
     const ar = r.area;
-    $('#compsExplain').textContent = `Out of ${r.others.length.toLocaleString()} ${TYPE_LABEL[type].toLowerCase()} homes within ${Math.max(r.radius, 0.5)} km, these ${r.comps.length} are the closest matches. Each difference is valued at the rates measured for ${ar.nbhd}${ar.fromAddress ? '' : ' (the neighbourhood of the nearest home)'} from ${ar.n.toLocaleString()} ${TYPE_LABEL[type].toLowerCase()} homes${ar.n < 100 ? `, leaning partly on the ${ar.region} market region (${ar.regionN.toLocaleString()} homes)` : ''}, next to the rate for all of Winnipeg:`;
-    $('#coefs').innerHTML = `<table class="rates"><thead><tr><th>What it adds</th><th class="r">${esc(ar.nbhd)}</th><th class="r">All Winnipeg</th></tr></thead><tbody>${r.feats.map(f => `<tr><td>${esc(f.label)}</td><td class="r"><b>${f.show(r.beta[f.k])}</b></td><td class="r">${f.show(r.cityBeta[f.k])}</td></tr>`).join('')}</tbody></table>`;
-    const head = `<thead><tr><th>#</th><th>Address</th><th class="r">Distance</th><th class="r">Sq ft</th><th class="r">Beds*</th><th class="r">Built</th>${house ? '<th>Basement</th><th>Garage</th>' : ''}${type === 'D' || type === 'S' ? '<th class="r">Lot</th>' : ''}<th>Extras</th><th class="r">Value today</th><th class="r">Match</th><th>Differences</th><th class="r">Adjusted</th><th class="r">Weight</th></tr></thead>`;
-    const subj = `<tr class="subject"><td></td><td class="addr">Your home</td><td class="r">—</td><td class="r">${num(h.sqft).toLocaleString()}</td><td class="r">${fin(h.beds) ? num(h.beds) : '—'}</td><td class="r">${fin(h.built) ? num(h.built) : '—'}</td>${house ? `<td>${BSMT[num(h.bsmt)]}</td><td>${num(h.garage) ? 'Yes' : 'No'}</td>` : ''}${type === 'D' || type === 'S' ? `<td class="r">${num(h.lot) > 0 ? num(h.lot).toLocaleString() : '—'}</td>` : ''}<td>${[s.ac, s.fp, s.pool].some(Number.isFinite) ? extrasTxt(s, type) : 'Not entered'}</td><td class="r">—</td><td class="r"><b>${Math.round(r.similarity * 100)}%</b></td><td></td><td class="r"><b>${money(round1k(r.est))}</b></td><td></td></tr>`;
+    $('#compsExplain').textContent = `Out of ${r.others.length.toLocaleString()} ${TYPE_LABEL[type].toLowerCase()} homes within ${Math.max(r.radius, 0.5)} km, these ${r.comps.length} are the closest matches. Each difference is valued at the rates measured for ${ar.nbhd}${ar.fromAddress ? '' : ' (the neighbourhood of the nearest home)'} from ${ar.n.toLocaleString()} ${TYPE_LABEL[type].toLowerCase()} homes${ar.n < 100 ? `, leaning partly on the ${ar.region} ${city.region} (${ar.regionN.toLocaleString()} homes)` : ''}, next to the rate for all of ${city.name}:`;
+    $('#coefs').innerHTML = `<table class="rates"><thead><tr><th>What it adds</th><th class="r">${esc(ar.nbhd)}</th><th class="r">All ${city.name}</th></tr></thead><tbody>${r.feats.map(f => `<tr><td>${esc(f.label)}</td><td class="r"><b>${f.show(r.beta[f.k])}</b></td><td class="r">${f.show(r.cityBeta[f.k])}</td></tr>`).join('')}</tbody></table>`;
+    const head = `<thead><tr><th>#</th><th>Address</th><th class="r">Distance</th><th class="r">Sq ft</th>${bedsCol ? '<th class="r">Beds*</th>' : ''}<th class="r">Built</th>${bsmtCol ? '<th>Basement</th>' : ''}${house ? '<th>Garage</th>' : ''}${type === 'D' || type === 'S' ? '<th class="r">Lot</th>' : ''}${exCol ? '<th>Extras</th>' : ''}<th class="r">Value today</th><th class="r">Match</th><th>Differences</th><th class="r">Adjusted</th><th class="r">Weight</th></tr></thead>`;
+    const subj = `<tr class="subject"><td></td><td class="addr">Your home</td><td class="r">—</td><td class="r">${num(h.sqft).toLocaleString()}</td>${bedsCol ? `<td class="r">${fin(h.beds) ? num(h.beds) : '—'}</td>` : ''}<td class="r">${fin(h.built) ? num(h.built) : '—'}</td>${bsmtCol ? `<td>${BSMT[num(h.bsmt)]}</td>` : ''}${house ? `<td>${num(h.garage) ? 'Yes' : 'No'}</td>` : ''}${type === 'D' || type === 'S' ? `<td class="r">${num(h.lot) > 0 ? num(h.lot).toLocaleString() : '—'}</td>` : ''}${exCol ? `<td>${[s.ac, s.fp, s.pool].some(Number.isFinite) ? extrasTxt(s, type) : 'Not entered'}</td>` : ''}<td class="r">—</td><td class="r"><b>${Math.round(r.similarity * 100)}%</b></td><td></td><td class="r"><b>${money(round1k(r.est))}</b></td><td></td></tr>`;
     const body = r.comps.map((c, i) => {
       const adjs = Object.entries(c.adj).filter(([, v]) => round1k(v) !== 0).map(([k, v]) => esc(`${k} ${signed(v)}`)).join('<br>');
-      return `<tr><td><span class="idx">${i + 1}</span></td><td class="addr">${esc(c.address)}<span class="adjs">${esc(c.nbhd)}</span></td><td class="r">${(c.dist * 1000) < 1000 ? Math.round(c.dist * 1000) + ' m' : c.dist.toFixed(1) + ' km'}</td><td class="r">${c.sqft.toLocaleString()}</td><td class="r">${Number.isFinite(c.estBeds) ? c.estBeds : '—'}</td><td class="r">${c.built || '—'}</td>${house ? `<td>${BSMT[c.bsmt]}</td><td>${c.garage ? 'Yes' : 'No'}</td>` : ''}${type === 'D' || type === 'S' ? `<td class="r">${c.lot ? c.lot.toLocaleString() : '—'}</td>` : ''}<td>${extrasTxt(c, type)}</td><td class="r">${money(round1k(c.value))}<span class="adjs">assessed ${money(round1k(c.assessed))}</span></td><td class="r">${Math.round(c.sim.pct * 100)}%</td><td>${c.diffs.length ? c.diffs.map(d => `<span class="chip">${d}</span>`).join('') : '<span class="nodiff">None</span>'}</td><td class="r"><b>${money(round1k(c.adjusted))}</b><span class="adjs">${adjs}</span></td><td class="r">${Math.round(c.w * 100)}%</td></tr>`;
+      return `<tr><td><span class="idx">${i + 1}</span></td><td class="addr">${esc(c.address)}<span class="adjs">${esc(c.nbhd)}</span></td><td class="r">${(c.dist * 1000) < 1000 ? Math.round(c.dist * 1000) + ' m' : c.dist.toFixed(1) + ' km'}</td><td class="r">${c.sqft.toLocaleString()}</td>${bedsCol ? `<td class="r">${Number.isFinite(c.estBeds) ? c.estBeds : '—'}</td>` : ''}<td class="r">${c.built || '—'}</td>${bsmtCol ? `<td>${BSMT[c.bsmt]}</td>` : ''}${house ? `<td>${c.garage ? 'Yes' : 'No'}</td>` : ''}${type === 'D' || type === 'S' ? `<td class="r">${c.lot ? c.lot.toLocaleString() : '—'}</td>` : ''}${exCol ? `<td>${extrasTxt(c, type)}</td>` : ''}<td class="r">${money(round1k(c.value))}<span class="adjs">assessed ${money(round1k(c.assessed))}</span></td><td class="r">${Math.round(c.sim.pct * 100)}%</td><td>${c.diffs.length ? c.diffs.map(d => `<span class="chip">${d}</span>`).join('') : '<span class="nodiff">None</span>'}</td><td class="r"><b>${money(round1k(c.adjusted))}</b><span class="adjs">${adjs}</span></td><td class="r">${Math.round(c.w * 100)}%</td></tr>`;
     }).join('');
-    $('#comps').innerHTML = head + `<tbody>${subj}${body}</tbody>` + `<tfoot><tr><td colspan="16" class="note" style="border:0">* Bedrooms in city records are estimated from the room count. Values are 2025 assessments brought to today, not sale prices.</td></tr></tfoot>`;
+    $('#comps').innerHTML = head + `<tbody>${subj}${body}</tbody>` + `<tfoot><tr><td colspan="16" class="note" style="border:0">${city.foot}</td></tr></tfoot>`;
     renderMap(r);
   }
 
@@ -695,11 +710,11 @@ button.mhead:hover { color: var(--accent); }
     return out;
   }
   let chartState = null;
-  // Both lines follow CREA's Winnipeg price index for the property type, month by month, ending at today's values:
+  // Both lines follow CREA's price index for the city and property type, month by month, ending at today's values:
   // this home's estimate, and the weighted average value of its comparable homes.
   function renderTrend(r, h, rec) {
-    // Type-specific Winnipeg index; if it's unavailable, Winnipeg's all-homes index from the postal-area data
-    const hpi = r.meta.hpi, typed = hpi && r.meta.hpiType ? hpi[r.meta.hpiType[h.type]] : null;
+    // Type-specific city index; if it's unavailable, the city's all-homes index from the postal-area data
+    const hpi = r.meta.hpi, typed = hpi && r.meta.hpiType ? hpi[r.meta.hpiType[r.type]] : null;
     const idx = typed && typed.length ? typed : rec.a, n = idx.length, last = idx[n - 1];
     const start = (typed && typed.length ? hpi.start : rec.start).split('-').map(Number), est = r.est;
     const pts = idx.map((v, i) => { const m0 = start[1] - 1 + i; return { y: start[0] + Math.floor(m0 / 12), m: (m0 % 12) + 1, zip: v == null ? null : r.base * v / last, home: v == null ? null : est * v / last }; });
@@ -707,7 +722,7 @@ button.mhead:hover { color: var(--accent); }
     const v10 = ago(120), cagr = v10 ? Math.pow(est / v10, 1 / 10) - 1 : NaN;
     const gap = est / r.base - 1;
     const gapPct = Math.round(Math.abs(gap) * 100);
-    $('#trendNote').textContent = `Your home is estimated ${gapPct === 0 ? 'about level with' : `${gapPct}% ${gap > 0 ? 'above' : 'below'}`} the average of its ${r.comps.length} similar homes (${money(round1k(r.base))}). Both lines move with CREA's Winnipeg price index${typed && typed.length ? ` for ${TYPE_LABEL[h.type].toLowerCase()} homes` : ''}, because past values of individual homes aren't published, so the gap between them stays the same over time.`;
+    $('#trendNote').textContent = `Your home is estimated ${gapPct === 0 ? 'about level with' : `${gapPct}% ${gap > 0 ? 'above' : 'below'}`} the average of its ${r.comps.length} similar homes (${money(round1k(r.base))}). Both lines move with CREA's ${r.city.name} price index${typed && typed.length ? ` for ${TYPE_LABEL[r.type].toLowerCase()} homes` : ''}, because past values of individual homes aren't published, so the gap between them stays the same over time.`;
     $('#growth').innerHTML = [['1 year ago', ago(12)], ['5 years ago', ago(60)], ['10 years ago', ago(120)]].map(([lbl, v]) => {
       const ch = v ? est / v - 1 : NaN;
       return `<div class="stat"><span class="eyebrow">${lbl}</span><span class="v">${v ? money(round1k(v)) : '—'}</span><span class="note">${Number.isFinite(ch) ? `${pct(ch, 0)} since` : 'No data'}</span></div>`;
@@ -769,12 +784,14 @@ button.mhead:hover { color: var(--accent); }
     const raw = String(inputs.postal || '').trim(), pc = parsePostal(raw);
     if (!pc) {
       hint.className = 'hint' + (raw ? ' err' : '');
-      hint.textContent = !raw ? 'Winnipeg postal codes start with R2 or R3' : 'Enter a Winnipeg postal code, like R3T 2N2 or R3T';
+      hint.textContent = !raw ? 'Winnipeg postal codes start with R2 or R3, Edmonton with T5 or T6' : 'Enter a Winnipeg or Edmonton postal code, like R3T 2N2 or T6E';
       showMessage('Enter a postal code to see an estimate.'); return;
     }
-    if (!isWinnipeg(pc.key)) {
-      hint.className = 'hint err'; hint.textContent = 'This estimator covers Winnipeg only (postal codes starting R2 or R3)';
-      showMessage(`${pc.display} is outside Winnipeg. Estimates are only given where real property records are available.`, true); return;
+    const dir = cityOf(pc.key), city = CITIES[dir];
+    curCity = city || null; syncTypeFields();
+    if (!city) {
+      hint.className = 'hint err'; hint.textContent = 'This estimator covers Winnipeg (R2, R3) and Edmonton (T5, T6)';
+      showMessage(`${pc.display} is outside Winnipeg and Edmonton. Estimates are only given where real property records are available.`, true); return;
     }
     let rec;
     try { rec = await getFSA(pc.key); } catch (e) { if (my === runId) { hint.className = 'hint err'; hint.textContent = 'Market data could not load. Check your connection and edit any field to retry.'; showMessage(`Market data could not load: ${e.message}.`, true); } return; }
@@ -789,18 +806,25 @@ button.mhead:hover { color: var(--accent); }
     try {
       let loc = null, exactKey = null;
       if (h.street && h.street.trim()) {
-        const hit = await findAddress(h.street);
-        if (hit) { loc = hit; exactKey = hit.key; sHint.className = 'hint ok'; sHint.textContent = 'Found in Winnipeg property records'; }
-        else { sHint.className = 'hint err'; sHint.textContent = 'Not found in Winnipeg records; using the postal area centre. Check the number and street name.'; }
+        const hit = await findAddress(h.street, dir);
+        if (hit) { loc = hit; exactKey = hit.key; sHint.className = 'hint ok'; sHint.textContent = `Found in ${city.name} property records`; }
+        else { sHint.className = 'hint err'; sHint.textContent = `Not found in ${city.name} records; using the postal area centre. Check the number and street name.`; }
       } else { sHint.className = 'hint'; sHint.textContent = 'Pinpoints the home so the closest comparables are used'; }
       if (!loc && rec.g) loc = { lat: rec.g[0], lon: rec.g[1] };
-      if (loc) { const near = await homesNear(loc, 3); if (my !== runId) return; r = estimateComps(h, loc, near, exactKey, asOf); }
+      if (loc) {
+        const near = await homesNear(loc, 3, dir); if (my !== runId) return;
+        // Some postal-area centres sit in industrial land or are misplaced; then only the street address can place the home
+        if (!exactKey && near.homes.filter(x => x.dist <= 1).length < 300) {
+          showMessage(`The centre of ${pc.key} isn't close enough to homes to stand in for yours. Add the street address to get an estimate.`); return;
+        }
+        r = estimateComps(h, loc, near, exactKey, asOf, city);
+      }
     } catch (e) {
       if (my === runId) showMessage('Property records could not load. Check your connection and edit any field to retry.', true);
       return;
     }
     if (my !== runId) return;
-    if (!r && rec.c !== 'Winnipeg') { showMessage(`${pc.display} is in ${rec.c}, outside the City of Winnipeg, so its homes aren't in the city's property records and no estimate can be given.`, true); return; }
+    if (!r && rec.c !== city.name) { showMessage(`${pc.display} is in ${rec.c}, outside the City of ${city.name}, so its homes aren't in the city's property records and no estimate can be given.`, true); return; }
     if (!r) { showMessage(`Not enough similar ${TYPE_LABEL[h.type].toLowerCase()} homes within 3 km to give a reliable estimate. Check the property type and details, or add the street address.`, true); return; }
     ['#secComps', '#secBuild', '#secTrend'].forEach(s => $(s).hidden = false);
     renderVerdict(r, h, rec, ctx);
@@ -812,8 +836,8 @@ button.mhead:hover { color: var(--accent); }
   /* ---------- Wire up ---------- */
   function syncTypeFields() {
     const t = inputs.type;
-    $$('[data-house]').forEach(el => el.hidden = t === 'A');
-    $$('[data-lot]').forEach(el => el.hidden = t === 'A');
+    // Hide fields for apartments, and fields the city doesn't record
+    $$('[data-house], [data-feat]').forEach(el => el.hidden = (t === 'A' && el.hasAttribute('data-house')) || !!(curCity && curCity.missing.includes(el.dataset.feat)));
   }
   function syncCondHint() { $('#condHint').textContent = COND_HINT[subjCond(inputs)]; }
   function fillForm() { FIELDS.forEach(k => { const el = $(`#f-${k}`); if (el) el.value = inputs[k] ?? ''; }); $('#sampleRow').hidden = !isSample; syncTypeFields(); syncCondHint(); }
