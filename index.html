@@ -1,0 +1,866 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Home Value Estimator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: input card left, verdict right; then comparable homes (map + grid), the value build-up, the 10-year chart.
+   Single light look by request: faint coffee-stain ground, black type, Josefin Sans throughout. */
+:root {
+  --paper: #F3E8D9;
+  --surface: #FAF4EB;
+  --ink: #111111;
+  --muted: #4E4339;
+  --rule: #E2D3BF;
+  --rule-strong: #C9B497;
+  --accent: #6E5236;
+  --accent-ink: #FFFDF9;
+  --accent-soft: #EADBC6;
+  --line2: #B79C7C;
+  --up: #4F7A45;
+  --down: #B0503A;
+  --warn: #9A6A1E;
+  --warn-soft: #F6ECD9;
+  --font-display: "Josefin Sans", "Futura", "Century Gothic", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Josefin Sans", "Futura", "Century Gothic", "Helvetica Neue", Arial, sans-serif;
+  --font-data: "Josefin Sans", "Futura", "Century Gothic", "Helvetica Neue", Arial, sans-serif;
+  --radius: 6px;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--paper); color: var(--ink);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1160px; margin: 0 auto; padding-block: 28px 64px; display: flex; flex-direction: column; gap: 28px; }
+h1, h2, h3 { font-family: var(--font-display); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h1 { font-size: 1.6rem; font-weight: 700; }
+h2 { font-size: 1.12rem; font-weight: 700; }
+h3 { font-size: 0.95rem; font-weight: 700; }
+p { margin: 0; }
+.eyebrow { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); font-weight: 600; }
+.note { color: var(--muted); font-size: 0.86rem; max-width: 72ch; }
+header.top p { color: var(--muted); max-width: 68ch; margin-top: 4px; }
+
+.top-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: 20px 22px; }
+
+form.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field.wide { grid-column: 1 / -1; }
+.field label { font-size: 0.8rem; font-weight: 600; }
+.field .hint { font-size: 0.76rem; color: var(--muted); }
+.field .hint.err { color: var(--down); }
+.field .hint.ok { color: var(--up); }
+.group-label { grid-column: 1 / -1; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); font-weight: 600; border-top: 1px solid var(--rule); padding-top: 10px; margin-top: 2px; }
+input, select {
+  font: inherit; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--rule-strong); border-radius: 4px; padding: 8px 10px; width: 100%; min-width: 0;
+}
+input[type="number"] { font-variant-numeric: tabular-nums; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button { font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; border-radius: 4px; padding: 6px 12px; border: 1px solid var(--rule-strong); background: var(--surface); color: var(--ink); }
+button:hover { border-color: var(--accent); color: var(--accent); }
+details.guide { font-size: 0.8rem; color: var(--muted); background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; padding: 6px 10px; }
+details.guide summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+details.guide p, details.guide ul { margin: 6px 0 0; }
+details.guide ul { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+details.guide b { color: var(--ink); }
+.sample-flag { font-size: 0.8rem; color: var(--warn); background: var(--warn-soft); padding: 6px 10px; border-radius: 4px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+
+/* Verdict */
+.verdict { display: flex; flex-direction: column; gap: 16px; }
+.verdict .big { font-family: var(--font-display); font-size: clamp(2.3rem, 5.5vw, 3.4rem); font-weight: 700; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.verdict .where { color: var(--muted); font-size: 0.9rem; }
+.method-tag { display: inline-block; font-size: 0.75rem; font-weight: 600; color: var(--accent); background: var(--accent-soft); padding: 3px 8px; border-radius: 3px; width: fit-content; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; border-top: 1px solid var(--rule); padding-top: 14px; }
+.stat { display: flex; flex-direction: column; gap: 3px; }
+.stat .v { font-size: 1.02rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stat .v.up { color: var(--up); }
+.stat .v.down { color: var(--down); }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; width: fit-content; }
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.pill.high { color: var(--up); background: var(--accent-soft); }
+.pill.mod { color: var(--warn); background: var(--warn-soft); }
+.pill.low { color: var(--down); background: color-mix(in srgb, var(--down) 14%, transparent); }
+.simbox { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--rule); padding-top: 14px; }
+.simhead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 0.9rem; color: var(--muted); }
+.simpct { font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.simbox.high .simpct { color: var(--up); } .simbox.mod .simpct { color: var(--warn); } .simbox.low .simpct { color: var(--down); }
+.simbar { height: 6px; background: var(--rule); border-radius: 3px; overflow: hidden; }
+.simbar span { display: block; height: 100%; background: var(--up); }
+.simbox.mod .simbar span { background: var(--warn); } .simbox.low .simbar span { background: var(--down); }
+.simparts { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.78rem; color: var(--muted); }
+.simparts b { color: var(--ink); font-weight: 600; }
+.why { font-size: 0.86rem; color: var(--muted); }
+.why ul { margin: 6px 0 0; padding-left: 18px; }
+.state-msg { color: var(--muted); padding-block: 24px; }
+.state-msg.err { color: var(--down); }
+
+/* Sections */
+.panel { display: flex; flex-direction: column; gap: 12px; }
+.panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; border-bottom: 2px solid var(--ink); padding-bottom: 8px; }
+.two { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 28px; }
+.comps-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 24px; align-items: start; }
+
+.scroll { overflow-x: auto; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.86rem; }
+th, td { padding: 9px 11px; text-align: left; border-bottom: 1px solid var(--rule); vertical-align: top; }
+thead th { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); font-weight: 600; background: var(--paper); white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+td.r, th.r { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#comps td { white-space: nowrap; }
+#comps td.addr { white-space: normal; min-width: 150px; font-weight: 600; }
+#comps tr.subject td { background: var(--accent-soft); }
+.idx { display: inline-flex; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 0.72rem; font-weight: 700; align-items: center; justify-content: center; }
+.chip { display: inline-block; font-size: 0.7rem; font-weight: 600; padding: 2px 6px; border-radius: 3px; margin: 0 3px 3px 0; background: var(--warn-soft); color: var(--warn); }
+.chip.none { background: var(--accent-soft); color: var(--up); }
+.adjs { display: block; font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+
+#build td.amt { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#build td.amt.up { color: var(--up); }
+#build td.amt.down { color: var(--down); }
+#build td.amt.zero { color: var(--muted); }
+#build .what { font-weight: 600; }
+#build .detail { display: block; color: var(--muted); font-size: 0.8rem; margin-top: 2px; max-width: 64ch; }
+#build tr.base td, #build tr.total td { background: var(--accent-soft); }
+#build tr.total td { border-top: 2px solid var(--ink); font-weight: 700; }
+#build tr.total td.amt { font-size: 1rem; color: var(--ink); }
+
+.map-box { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: 8px; }
+#map { display: block; width: 100%; height: auto; }
+#map .bg { fill: var(--paper); }
+#map .ring { fill: none; stroke: var(--rule-strong); stroke-dasharray: 3 3; }
+#map .ring-lbl { font-size: 10px; fill: var(--muted); font-family: var(--font-data); }
+#map .other { fill: var(--line2); opacity: 0.45; }
+#map .comp { fill: var(--accent); }
+#map .comp-n { fill: var(--accent-ink); font-size: 9px; font-weight: 700; font-family: var(--font-data); }
+#map .subj { fill: var(--down); stroke: var(--surface); stroke-width: 2; }
+#map .north { font-size: 10px; fill: var(--muted); font-family: var(--font-data); }
+
+.chart-box { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: 10px 8px 6px; overflow-x: auto; position: relative; }
+#trend { display: block; width: 100%; min-width: 600px; height: auto; }
+#trend text { font-family: var(--font-data); font-size: 11px; fill: var(--muted); }
+#trend .grid { stroke: var(--rule); stroke-width: 1; }
+#trend .l-home { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+#trend .a-home { fill: var(--accent-soft); opacity: 0.6; }
+#trend .l-zip { fill: none; stroke: var(--line2); stroke-width: 1.5; stroke-dasharray: 4 3; }
+#trend .d-home { fill: var(--accent); }
+#trend .d-zip { fill: var(--line2); }
+#trend .end-home { fill: var(--accent); }
+#trend .cursor { stroke: var(--rule-strong); stroke-width: 1; }
+#trend .hit { fill: transparent; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.8rem; color: var(--muted); padding: 2px 8px 8px; }
+.legend i { display: inline-block; width: 18px; height: 0; border-top: 3px solid var(--accent); margin-right: 6px; vertical-align: 3px; }
+.legend i.zip { border-top: 2px dashed var(--line2); }
+.legend i.dot { width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--accent); vertical-align: -1px; }
+.legend i.dot.s { background: var(--down); }
+.legend i.dot.o { background: var(--line2); }
+.readout { position: absolute; top: 10px; right: 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: 6px 10px; font-size: 0.78rem; font-variant-numeric: tabular-nums; pointer-events: none; }
+
+.growth { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.growth .stat { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: 10px 12px; }
+.facts { display: flex; flex-direction: column; gap: 10px; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: 14px 16px; }
+.fact { display: flex; justify-content: space-between; gap: 12px; font-size: 0.86rem; }
+.fact span:last-child { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+table.rates { font-size: 0.84rem; }
+table.rates th, table.rates td { padding: 6px 4px; }
+table.rates thead th { background: transparent; white-space: normal; }
+table.rates td.r { color: var(--muted); }
+table.rates td.r b { color: var(--ink); }
+/* Postal-area facts as tiles */
+.area-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.tile { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); font-size: 0.88rem; font-weight: 600; line-height: 1.35; }
+.tile .v { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.method { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px 28px; }
+/* Method items: title with a plus sign; details revealed on hover, focus or tap */
+.method { align-items: start; }
+.mitem { border-bottom: 1px solid var(--rule); }
+button.mhead { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 0; font-size: inherit; font-weight: inherit; background: none; border: 0; border-radius: 0; text-align: left; color: var(--ink); }
+button.mhead:hover { color: var(--accent); }
+.plus { position: relative; flex: none; width: 18px; height: 18px; border: 1.5px solid currentColor; border-radius: 50%; }
+.plus::before, .plus::after { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 1.5px; background: currentColor; transform: translate(-50%, -50%); transition: transform 0.2s ease; }
+.plus::after { transform: translate(-50%, -50%) rotate(90deg); }
+.mbody { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.25s ease; }
+.mbody > p { overflow: hidden; min-height: 0; color: var(--muted); font-size: 0.86rem; }
+.mitem:hover .mbody, .mitem:focus-within .mbody, .mitem.open .mbody { grid-template-rows: 1fr; }
+.mitem:hover .mbody > p, .mitem:focus-within .mbody > p, .mitem.open .mbody > p { padding-bottom: 12px; }
+.mitem:hover .plus::after, .mitem:focus-within .plus::after, .mitem.open .plus::after { transform: translate(-50%, -50%) rotate(0deg); }
+.sources { font-size: 0.8rem; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 12px; }
+
+@media (max-width: 900px) {
+  .top-grid, .two, .comps-top { grid-template-columns: minmax(0, 1fr); }
+  .growth { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  form.fields { grid-template-columns: minmax(0, 1fr); }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <span class="eyebrow">Winnipeg homes · comparable properties nearby</span>
+    <h1>Home Value Estimator</h1>
+    <p>Enter a Winnipeg postal code and the home's details. The estimate comes from the most similar homes close by, differing in only one or two ways, each adjusted for its differences using values measured from nearby homes. All figures are in Canadian dollars.</p>
+  </header>
+
+  <div class="top-grid">
+    <section class="card" aria-labelledby="h-home">
+      <h2 id="h-home" style="margin-bottom:14px">The home</h2>
+      <form class="fields" id="form" novalidate>
+        <div class="field">
+          <label for="f-postal">Postal code</label>
+          <input id="f-postal" type="search" autocomplete="postal-code" autocapitalize="characters" spellcheck="false" maxlength="10" placeholder="e.g. R3T 2N2">
+          <span class="hint" id="addrHint">Winnipeg postal codes start with R2 or R3.</span>
+        </div>
+        <div class="field">
+          <label for="f-street">Street address <span style="font-weight:400">(optional)</span></label>
+          <input id="f-street" type="text" autocomplete="address-line1" placeholder="e.g. 123 Main Street">
+          <span class="hint" id="streetHint">Pinpoints the home so the closest comparables are used.</span>
+        </div>
+        <div class="field wide">
+          <label for="f-type">Property type</label>
+          <select id="f-type">
+            <option value="D">Detached (single-family)</option>
+            <option value="S">Semi-detached</option>
+            <option value="T">Townhouse</option>
+            <option value="A">Apartment / condo</option>
+          </select>
+        </div>
+        <div class="field"><label for="f-sqft">Living area (sq ft)</label><input id="f-sqft" type="number" inputmode="numeric" min="200" step="10"><span class="hint">Above grade, excluding basement</span></div>
+        <div class="field"><label for="f-built">Year built</label><input id="f-built" type="number" inputmode="numeric" min="1800" step="1"></div>
+        <div class="field"><label for="f-beds">Bedrooms</label><input id="f-beds" type="number" inputmode="numeric" min="0" step="1"></div>
+        <div class="field"><label for="f-baths">Bathrooms</label><input id="f-baths" type="number" inputmode="decimal" min="0" step="0.5"><span class="hint">Half bath = 0.5</span></div>
+        <div class="group-label">Condition and renovation</div>
+        <div class="field wide"><label for="f-cond">Overall condition</label>
+          <select id="f-cond">
+            <option value="1">1 – Dated / Needs work</option>
+            <option value="2">2 – Average / Livable</option>
+            <option value="3">3 – Updated / Renovated</option>
+            <option value="4">4 – Gut-renovated / Like-new</option>
+          </select>
+          <span class="hint" id="condHint"></span>
+          <details class="guide">
+            <summary>How to pick the level</summary>
+            <p>Look at four things: <b>kitchen</b>, <b>bathrooms</b>, <b>floors and finishes</b> (paint, trim, fixtures) and <b>systems</b> (furnace, roof, windows, electrical, plumbing). Pick the level that describes most of them.</p>
+            <ul>
+              <li><b>1 – Dated / Needs work:</b> original or worn finishes, deferred maintenance, or major repairs needed.</li>
+              <li><b>2 – Average / Livable:</b> clean and functional, mostly older or builder-grade finishes, maybe minor updates.</li>
+              <li><b>3 – Updated / Renovated:</b> key areas refreshed, such as a modern kitchen or baths, newer flooring, paint and appliances, solid mechanicals.</li>
+              <li><b>4 – Gut-renovated / Like-new:</b> major remodel or reconfiguration, or top-to-bottom modern finishes and systems.</li>
+            </ul>
+            <p>Unsure? Choose 2 – Average. It's the neutral middle.</p>
+          </details>
+        </div>
+        <div class="group-label" data-house>Lot, parking and basement</div>
+        <div class="field" data-house data-lot><label for="f-lot">Lot size (sq ft)</label><input id="f-lot" type="number" inputmode="numeric" min="0" step="100" placeholder="e.g. 5500"><span class="hint">Acres × 43,560</span></div>
+        <div class="field" data-house><label for="f-garage">Garage spaces</label>
+          <select id="f-garage"><option value="0">No garage</option><option value="1">1</option><option value="2">2</option><option value="3">3 or more</option></select>
+        </div>
+        <div class="field wide" data-house><label for="f-bsmt">Basement</label>
+          <select id="f-bsmt"><option value="2">Finished</option><option value="1">Unfinished</option><option value="0">No basement</option></select>
+        </div>
+        <div class="group-label">Other features</div>
+        <div class="field" data-house><label for="f-ac">Air conditioning</label>
+          <select id="f-ac"><option value="">Not sure</option><option value="1">Yes</option><option value="0">No</option></select>
+        </div>
+        <div class="field"><label for="f-fp">Fireplace</label>
+          <select id="f-fp"><option value="">Not sure</option><option value="1">Yes</option><option value="0">No</option></select>
+        </div>
+        <div class="field" data-house><label for="f-pool">Pool</label>
+          <select id="f-pool"><option value="">Not sure</option><option value="1">Yes</option><option value="0">No</option></select>
+        </div>
+        <div class="field wide" id="sampleRow" hidden>
+          <div class="sample-flag"><span>Showing an example home in Fort Garry, Winnipeg. Replace the details with your own.</span><button type="button" id="btnClear">Clear the form</button></div>
+        </div>
+      </form>
+    </section>
+
+    <section class="card verdict" aria-live="polite" id="verdict">
+      <p class="state-msg">Loading market data…</p>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="h-trend" id="secTrend" hidden>
+    <div class="panel-head"><h2 id="h-trend">This home's value over the last 10 years</h2><span class="note">Your home vs the average of the similar homes nearby</span></div>
+    <div class="growth" id="growth"></div>
+    <div class="chart-box">
+      <div class="legend"><span><i></i>Your home (estimated)</span><span><i class="zip"></i>Average of the similar homes nearby</span></div>
+      <svg id="trend" role="img" aria-label="Estimated value of your home and the average of its similar homes, monthly over 10 years"></svg>
+      <div class="readout" id="readout" hidden></div>
+    </div>
+    <p class="note" id="trendNote"></p>
+    <div class="panel">
+      <h3>About this postal area</h3>
+      <div class="area-facts" id="areaFacts"></div>
+      <p class="note">Census figures describe all homes in the area, including condos and rentals.</p>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-comps" id="secComps" hidden>
+    <div class="panel-head"><h2 id="h-comps">Comparable homes nearby</h2><span class="note" id="compsNote"></span></div>
+    <div class="comps-top">
+      <div class="map-box">
+        <div class="legend"><span><i class="dot s"></i>This home</span><span><i class="dot"></i>Comparables</span><span><i class="dot o"></i>Other homes of this type</span></div>
+        <svg id="map" role="img" aria-label="Map of the comparable homes around this home"></svg>
+      </div>
+      <div class="panel">
+        <p class="note" id="compsExplain"></p>
+        <div class="facts" id="coefs"></div>
+      </div>
+    </div>
+    <div class="scroll"><table id="comps"></table></div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-build" id="secBuild" hidden>
+    <div class="panel-head"><h2 id="h-build">How the number is built</h2><span class="note" id="buildNote"></span></div>
+    <div class="scroll"><table id="build"></table></div>
+  </section>
+
+
+  <section class="panel" aria-labelledby="h-method">
+    <div class="panel-head"><h2 id="h-method">Method</h2></div>
+    <div class="method">
+      <div class="mitem"><h3><button type="button" class="mhead" aria-expanded="false"><span class="plus" aria-hidden="true"></span>Comparable homes</button></h3><div class="mbody"><p>Every home of the same type within 3 km is checked against yours on size, bedrooms, age, basement, garage and lot. Only homes with at most two differences qualify, and the search starts within a few hundred metres and widens only until 6 good matches are found.</p></div></div>
+      <div class="mitem"><h3><button type="button" class="mhead" aria-expanded="false"><span class="plus" aria-hidden="true"></span>Values used</button></h3><div class="mbody"><p>Each comparable's 2025 city assessment, which estimates market value as of April 1, 2025, is brought to today with the CREA MLS® Home Price Index for Winnipeg for that property type.</p></div></div>
+      <div class="mitem"><h3><button type="button" class="mhead" aria-expanded="false"><span class="plus" aria-hidden="true"></span>Adjusting the differences</button></h3><div class="mbody"><p>What each feature is worth is measured separately for every Winnipeg neighbourhood: a regression of 2025 assessed values on size, rooms, age, basement, garage, lot, air conditioning, fireplace and pool, fitted on all homes of the same type in that neighbourhood. Where a neighbourhood has few homes of that type, its rates are pulled toward its market region's (the region counts as 60 homes of evidence), so they don't swing on a handful of homes. Bathrooms, condition and extra garage spaces aren't in city records, so they use standard rates that are assumptions, not measurements.</p></div></div>
+      <div class="mitem"><h3><button type="button" class="mhead" aria-expanded="false"><span class="plus" aria-hidden="true"></span>Condition</button></h3><div class="mbody"><p>You rate your home's condition from 1 to 4. City records don't include condition, so the comparables are treated as 2 – Average, which is what their assessments describe: a typical home of that age and type. Your home is then adjusted against them: a 1 is worth about 10% less than a 2, a 3 about 8% more and a 4 about 15% more. These percentages are assumptions, not measured from data.</p></div></div>
+      <div class="mitem"><h3><button type="button" class="mhead" aria-expanded="false"><span class="plus" aria-hidden="true"></span>Blending</button></h3><div class="mbody"><p>Closer homes with fewer differences and smaller adjustments get more weight. The range reflects how much the adjusted comparables disagree.</p></div></div>
+      <div class="mitem"><h3><button type="button" class="mhead" aria-expanded="false"><span class="plus" aria-hidden="true"></span>Similarity score</button></h3><div class="mbody"><p>Each feature scores 0–100%: size (0% at 50% apart), bedrooms (0% at 3 apart), age (0% at 40 years apart), basement (finished vs unfinished 50%), garage, lot (0% at double or half), and distance (0% at 3 km). The score is the average across features and comparables. The scoring scales are set by us, not measured from data.</p></div></div>
+      <div class="mitem"><h3><button type="button" class="mhead" aria-expanded="false"><span class="plus" aria-hidden="true"></span>Bedrooms in city records</button></h3><div class="mbody"><p>Winnipeg records list rooms, not bedrooms. Bedrooms are estimated as rooms minus 3 (living room, kitchen and one other room). This is a common convention; city records have no bedroom counts to check it against.</p></div></div>
+    </div>
+    <p class="sources">Data: City of Winnipeg Assessment Parcels (open data, 2025 assessment roll). Statistics Canada, 2021 Census Profile by forward sortation area (median value of dwellings, period of construction, bedrooms). CREA MLS® Home Price Index, seasonally adjusted, by market and property type. GeoNames postal code centroids (CC BY 4.0). Area names from Wikipedia's lists of Canadian postal codes (CC BY-SA). This is an automated estimate for planning, not an appraisal. It can't see condition, views or upgrades beyond what you enter.</p>
+  </section>
+</div>
+
+<script>
+(() => {
+  const KEY = 'home-value-estimator-v3';
+  // Condition scale: value relative to a 2 – Average home
+  const COND = { 1: -0.10, 2: 0, 3: 0.08, 4: 0.15 };
+  const COND_LABEL = { 1: '1 – Dated / Needs work', 2: '2 – Average / Livable', 3: '3 – Updated / Renovated', 4: '4 – Gut-renovated / Like-new' };
+  const COND_HINT = {
+    1: 'Original or worn finishes, deferred maintenance, or major repairs needed.',
+    2: 'Clean and functional; mostly older or builder-grade finishes, maybe minor updates.',
+    3: 'Key areas refreshed: modern kitchen or baths, newer flooring, paint, appliances, solid mechanicals.',
+    4: 'Major remodel or top-to-bottom modern finishes and systems.'
+  };
+  const condFactor = (subj, comp) => (1 + COND[subj]) / (1 + COND[comp]) - 1;
+  const TYPE_LABEL = { D: 'Detached', S: 'Semi-detached', T: 'Townhouse', A: 'Apartment / condo' };
+  const TYPICAL_BATHS = { 1: 1, 2: 1.5, 3: 2, 4: 2.5, 5: 3, 6: 3 };
+  // Not in city records, so these two are standard rates rather than measured ones
+  const R = { bath: 0.03, extraGarage: 0.025 };
+  const SAMPLE = { postal: 'R3T 2N2', street: '', type: 'D', sqft: 1250, beds: 3, baths: 2, built: 1965, cond: '3', lot: 6000, garage: '1', bsmt: '2', ac: '1', fp: '0', pool: '0' };
+  const BLANK = { postal: '', street: '', type: 'D', sqft: '', beds: '', baths: '', built: '', cond: '2', lot: '', garage: '1', bsmt: '2', ac: '', fp: '', pool: '' };
+  const FIELDS = Object.keys(BLANK);
+
+  const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
+  const num = v => (v === '' || v == null) ? NaN : Number(v);
+  const fin = v => Number.isFinite(num(v));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const money = v => Number.isFinite(v) ? v.toLocaleString('en-US', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 }) : '—';
+  const signed = v => Math.round(v) === 0 ? '$0' : (v > 0 ? '+' : '−') + money(Math.abs(v));
+  const pct = (v, d = 1) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(d) + '%';
+  const kfmt = v => Math.abs(v) >= 1e6 ? 'CA$' + (v / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M' : 'CA$' + Math.round(v / 1000) + 'k';
+  const round1k = v => Math.round(v / 1000) * 1000;
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const monthLabel = (y, m) => `${MONTHS[m - 1]} ${y}`;
+  const BSMT = ['No basement', 'Unfinished', 'Finished'];
+
+  let inputs = loadInputs();
+  let isSample = !inputs;
+  if (!inputs) inputs = { ...SAMPLE };
+  function loadInputs() {
+    try { const s = JSON.parse(localStorage.getItem(KEY)); return s && typeof s === 'object' && s.postal ? { ...BLANK, ...s } : null; } catch (e) { return null; }
+  }
+  function saveInputs() { try { if (!isSample) localStorage.setItem(KEY, JSON.stringify(inputs)); } catch (e) {} }
+
+  const cache = {};
+  function getJSON(path) {
+    if (!cache[path]) cache[path] = fetch(path, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { delete cache[path]; throw e; });
+    return cache[path];
+  }
+
+  /* ---------- Data access ---------- */
+  async function getFSA(fsa) {
+    const d = await getJSON('data/ca.json');
+    const f = d.fsa[fsa];
+    if (!f) return null;
+    const Rg = d.regions[f.r];
+    const v21 = f.v * 100;
+    const provWide = ['NEWFOUNDLAND_AND_LABRADOR', 'NOVA_SCOTIA', 'PRINCE_EDWARD_ISLAND', 'NEW_BRUNSWICK', 'QUEBEC', 'ONTARIO', 'SASKATCHEWAN', 'ALBERTA', 'BRITISH_COLUMBIA', 'AGGREGATE'].includes(f.r);
+    return {
+      fsa, c: f.c, s: f.p, y: f.y, tb: f.b, g: f.g, region: f.r, v21, start: d.start, end: d.end, bm: Rg.bm || {},
+      mkt: Rg.n, provWide, k: provWide ? `${Rg.n} price index` : `${Rg.n} market`,
+      a: Rg.h.map(x => x ? v21 * x / Rg.c : null)
+    };
+  }
+  const isWinnipeg = fsa => /^R[23]/.test(fsa);
+
+  const STREET_TYPES = { ST: 'STREET', AVE: 'AVENUE', AV: 'AVENUE', RD: 'ROAD', DR: 'DRIVE', CRES: 'CRESCENT', CR: 'CRESCENT', BLVD: 'BOULEVARD', PL: 'PLACE', CRT: 'COURT', CT: 'COURT', LN: 'LANE', TERR: 'TERRACE', TER: 'TERRACE', PKWY: 'PARKWAY', HWY: 'HIGHWAY', CIR: 'CIRCLE', GDNS: 'GARDENS', GR: 'GROVE', SQ: 'SQUARE', TRL: 'TRAIL', PT: 'POINT', HTS: 'HEIGHTS', BND: 'BEND', CV: 'COVE', LNDG: 'LANDING', RDG: 'RIDGE', N: 'NORTH', S: 'SOUTH', E: 'EAST', W: 'WEST' };
+  function normAddress(s) {
+    s = String(s || '').split(',')[0].toUpperCase().replace(/[.#]/g, ' ').replace(/^\s*(UNIT|APT|SUITE)\s*\S+\s+/, '').replace(/^\s*\d+\s*-\s*/, '');
+    return s.split(/\s+/).filter(Boolean).map(w => STREET_TYPES[w] || w).join(' ');
+  }
+  async function findAddress(street) {
+    const meta = await getJSON('data/wpg/meta.json');
+    const a = normAddress(street);
+    const m = a.match(/^\d+[A-Z]?\s+(\S)/);
+    if (!m || !meta.letters.includes(m[1])) return null;
+    const idx = await getJSON(`data/wpg/a_${m[1]}.json`);
+    const hit = idx[a];
+    return hit ? { lat: hit[0], lon: hit[1], key: a } : null;
+  }
+  const KM_LAT = 111.32;
+  const kmLon = lat => 111.32 * Math.cos(lat * Math.PI / 180);
+  const distKm = (a, b) => Math.hypot((a.lat - b.lat) * KM_LAT, (a.lon - b.lon) * kmLon(a.lat));
+  async function homesNear(loc, km) {
+    const meta = await getJSON('data/wpg/meta.json');
+    const dLat = km / KM_LAT, dLon = km / kmLon(loc.lat);
+    const i0 = Math.floor((loc.lat - dLat - meta.lat0) / meta.dlat), i1 = Math.floor((loc.lat + dLat - meta.lat0) / meta.dlat);
+    const j0 = Math.floor((loc.lon - dLon - meta.lon0) / meta.dlon), j1 = Math.floor((loc.lon + dLon - meta.lon0) / meta.dlon);
+    const keys = [];
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (meta.tiles.includes(`${i}_${j}`)) keys.push(`${i}_${j}`);
+    const tiles = await Promise.all(keys.map(k => getJSON(`data/wpg/t_${k}.json`)));
+    const out = [];
+    tiles.forEach(t => t.forEach(r => {
+      const h = { address: r[0], nbhd: meta.nbhd[r[1]], type: r[2], style: r[3], sqft: r[4], rooms: r[5], built: r[6], bsmt: r[7], garage: r[8], lot: r[9], assessed: r[10] * 100, lat: r[11], lon: r[12], nbIdx: r[1], ac: r[13] & 1, fp: (r[13] >> 1) & 1, pool: (r[13] >> 2) & 1 };
+      h.dist = distKm(loc, h);
+      if (h.dist <= km) { h.value = h.assessed * meta.factors[h.type]; h.estBeds = h.rooms ? clamp(h.rooms - 3, 1, 6) : NaN; out.push(h); }
+    }));
+    return { homes: out, meta };
+  }
+
+  /* ---------- Area context (10-year series, carry to today) ---------- */
+  function areaContext(rec, asOf) {
+    const a = rec.a, n = a.length, last = a[n - 1], a12 = a[n - 13];
+    const g = (a12 && last) ? Math.pow(last / a12, 1 / 12) - 1 : 0;
+    const end = rec.end.split('-').map(Number);
+    const monthsFwd = clamp((asOf - new Date(end[0], end[1], 0)) / (864e5 * 30.4375), 0, 6);
+    return { a, last, g, monthsFwd, fwdFactor: Math.pow(1 + g, monthsFwd) };
+  }
+
+  const subjCond = h => COND[num(h.cond)] !== undefined ? num(h.cond) : 2;
+
+  // Features (log-value effects). Rates are measured per neighbourhood in build_winnipeg.py;
+  // lo/hi are only sanity limits against a freak fit and rarely bind.
+  const FEATS = [
+    { k: 'sqft', label: 'Per 100 sq ft of living area', lo: 0.05, hi: 1.5, show: b => pct(Math.exp(b / 10) - 1) },
+    { k: 'rooms', label: 'Per extra room (same size)', lo: -0.08, hi: 0.12, show: b => pct(Math.exp(b) - 1) },
+    { k: 'built', label: 'Per 10 years newer', lo: -0.05, hi: 0.15, show: b => pct(Math.exp(b) - 1) },
+    { k: 'fin', label: 'Finished basement (vs unfinished)', lo: -0.05, hi: 0.30, show: b => pct(Math.exp(b) - 1) },
+    { k: 'none', label: 'No basement (vs unfinished)', lo: -0.35, hi: 0.15, show: b => pct(Math.exp(b) - 1) },
+    { k: 'garage', label: 'Having a garage', lo: -0.05, hi: 0.20, show: b => pct(Math.exp(b) - 1) },
+    { k: 'lot', label: 'Lot 10% larger', lo: 0, hi: 0.40, show: b => pct(Math.pow(1.1, b) - 1) },
+    { k: 'ac', label: 'Air conditioning', lo: -0.05, hi: 0.20, show: b => pct(Math.exp(b) - 1) },
+    { k: 'fp', label: 'Fireplace', lo: -0.15, hi: 0.45, show: b => pct(Math.exp(b) - 1) },
+    { k: 'pool', label: 'Pool', lo: -0.15, hi: 0.20, show: b => pct(Math.exp(b) - 1) }
+  ];
+  const FEAT = Object.fromEntries(FEATS.map(f => [f.k, f]));
+  const yn = v => v === '1' || v === 1 ? 1 : v === '0' || v === 0 ? 0 : NaN;
+
+  /* ---------- Comparable-homes model (Winnipeg) ---------- */
+  function subjectAsHome(h) {
+    return {
+      sqft: num(h.sqft), rooms: fin(h.beds) ? num(h.beds) + 3 : NaN, built: num(h.built),
+      bsmt: h.type === 'A' ? 0 : num(h.bsmt), garage: num(h.garage) > 0 ? 1 : 0, lot: num(h.lot), estBeds: num(h.beds),
+      ac: yn(h.ac), fp: yn(h.fp), pool: yn(h.pool)
+    };
+  }
+  function differences(s, c, type) {
+    const d = [];
+    if (Math.abs(c.sqft - s.sqft) / s.sqft > 0.12) d.push('Size');
+    if (Number.isFinite(s.estBeds) && Number.isFinite(c.estBeds) && Math.abs(c.estBeds - s.estBeds) >= 1) d.push('Bedrooms');
+    if (Number.isFinite(s.built) && c.built && Math.abs(c.built - s.built) > 10) d.push('Age');
+    if (type !== 'A') {
+      if (c.bsmt !== s.bsmt) d.push('Basement');
+      if (c.garage !== s.garage) d.push('Garage');
+      if ((type === 'D' || type === 'S') && s.lot > 0 && c.lot > 0 && Math.abs(Math.log(c.lot / s.lot)) > 0.25) d.push('Lot');
+      if (Number.isFinite(s.ac) && c.ac !== s.ac) d.push('AC');
+      if ((type === 'D' || type === 'S') && Number.isFinite(s.pool) && c.pool !== s.pool) d.push('Pool');
+    }
+    if (Number.isFinite(s.fp) && c.fp !== s.fp) d.push('Fireplace');
+    return d;
+  }
+  // Similarity, 0–1 per feature, averaged over the features both homes have:
+  // size (0 at 50% apart), bedrooms (0 at 3 apart), age (0 at 40 years apart), basement (finished vs unfinished = half),
+  // garage (match or not), lot (0 at double/half), condition (0 at 3 levels apart), distance (0 at 3 km).
+  const SIM_LABELS = { size: 'Size', beds: 'Bedrooms', age: 'Age', bsmt: 'Basement', garage: 'Garage', lot: 'Lot', dist: 'Distance' };
+  function simScore(s, c, type) {
+    const p = {};
+    if (s.sqft > 0 && c.sqft > 0) p.size = 1 - Math.min(1, Math.abs(c.sqft - s.sqft) / s.sqft / 0.5);
+    if (Number.isFinite(s.estBeds) && Number.isFinite(c.estBeds)) p.beds = 1 - Math.min(1, Math.abs(c.estBeds - s.estBeds) / 3);
+    if (Number.isFinite(s.built) && c.built) p.age = 1 - Math.min(1, Math.abs(c.built - s.built) / 40);
+    if (type !== 'A') {
+      if (Number.isFinite(s.bsmt) && Number.isFinite(c.bsmt)) p.bsmt = s.bsmt === c.bsmt ? 1 : (s.bsmt && c.bsmt ? 0.5 : 0);
+      if (Number.isFinite(c.garage)) p.garage = s.garage === c.garage ? 1 : 0;
+      if ((type === 'D' || type === 'S') && s.lot > 0 && c.lot > 0) p.lot = 1 - Math.min(1, Math.abs(Math.log(c.lot / s.lot)) / Math.log(2));
+    }
+    if (Number.isFinite(c.dist)) p.dist = 1 - Math.min(1, c.dist / 3);
+    const vals = Object.values(p);
+    return { pct: vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : NaN, parts: p };
+  }
+
+  function estimateComps(h, loc, near, exactKey, asOf) {
+    const type = h.type, s = subjectAsHome(h), yr = asOf.getFullYear();
+    const sameType = near.homes.filter(x => x.type === type && !(exactKey && normAddress(x.address) === exactKey));
+    if (sameType.length < 10) return null;
+
+    // Area rates: measured from all homes of this type in the home's neighbourhood,
+    // pulled toward its market region's rates where the neighbourhood has few such homes
+    const meta = near.meta, RT = meta.rates[type];
+    const self = exactKey ? near.homes.find(x => normAddress(x.address) === exactKey) : null;
+    // The neighbourhood is where the home is: its own record, or else the nearest home of any type
+    const anchor = self || near.homes.reduce((m, x) => x.dist < m.dist ? x : m, near.homes[0]);
+    const nb = anchor.nbIdx, rg = meta.nbRegion[nb], nbR = RT.nbhd[nb], rgR = RT.region[rg];
+    const vec = nbR ? nbR[0] : rgR ? rgR[0] : RT.city;
+    const feats = RT.feats.map(k => FEAT[k]);
+    const beta = {}, cityBeta = {};
+    RT.feats.forEach((k, j) => { beta[k] = clamp(vec[j], FEAT[k].lo, FEAT[k].hi); cityBeta[k] = RT.city[j]; });
+    const area = { nbhd: meta.nbhd[nb], region: meta.regions[rg], n: nbR ? nbR[1] : 0, regionN: rgR ? rgR[1] : 0, fromAddress: !!self };
+
+    // Pick comparables: widen the radius until 6 homes with at most 2 differences
+    const radii = exactKey ? [0.3, 0.5, 0.75, 1, 1.5, 2, 3] : [0.75, 1, 1.5, 2, 3];
+    // Air conditioning, fireplace and pool only rank matches (and are adjusted for); they never rule a home out.
+    // If too few homes qualify, allow one, then two, more differences rather than giving no estimate.
+    const EXTRA_D = new Set(['AC', 'Pool', 'Fireplace']);
+    const tagged = sameType.map(x => { const diffs = differences(s, x, type), extra = diffs.filter(d => EXTRA_D.has(d)).length; return { ...x, diffs, extra, core: diffs.length - extra }; });
+    let pool = [], radius = radii[0], maxDiffs = 2;
+    for (const md of [2, 3, 4]) {
+      maxDiffs = md;
+      for (const r of radii) {
+        radius = r;
+        pool = tagged.filter(x => x.dist <= r && x.core <= md);
+        if (pool.length >= 6) break;
+      }
+      if (pool.length >= 3) break;
+    }
+    if (pool.length < 3) return null;
+    pool.sort((a, b) => a.core - b.core || a.extra - b.extra || a.dist - b.dist || Math.abs(a.sqft - s.sqft) - Math.abs(b.sqft - s.sqft));
+    const comps = pool.slice(0, 8);
+
+    const sc = subjCond(h);
+    comps.forEach(c => {
+      const adj = {};
+      const eff = (k, delta) => { const b = beta[k]; return Number.isFinite(b) && Number.isFinite(delta) ? c.value * (Math.exp(b * delta) - 1) : 0; };
+      adj.size = eff('sqft', (s.sqft - c.sqft) / 1000);
+      adj.rooms = Number.isFinite(s.rooms) && c.rooms ? eff('rooms', s.rooms - c.rooms) : 0;
+      adj.age = Number.isFinite(s.built) && c.built ? eff('built', (s.built - c.built) / 10) : 0;
+      adj.bsmt = 0; adj.garage = 0; adj.lot = 0;
+      if (type !== 'A') {
+        adj.bsmt = eff('fin', (s.bsmt === 2 ? 1 : 0) - (c.bsmt === 2 ? 1 : 0)) + eff('none', (s.bsmt === 0 ? 1 : 0) - (c.bsmt === 0 ? 1 : 0));
+        adj.garage = eff('garage', s.garage - c.garage) + (num(h.garage) > 1 && c.garage ? c.value * R.extraGarage * Math.min(2, num(h.garage) - 1) : 0);
+        if ((type === 'D' || type === 'S') && s.lot > 0 && c.lot > 0) adj.lot = eff('lot', Math.log(s.lot) - Math.log(c.lot));
+      }
+      // Air conditioning, fireplace, pool ("Not sure" = no adjustment)
+      adj.extras = ['ac', 'fp', 'pool'].filter(k => k in beta).reduce((a, k) => a + eff(k, s[k] - c[k]), 0);
+      // Not in city records: compare to what's typical for the comparable's estimated bedrooms
+      const typBaths = TYPICAL_BATHS[clamp(Math.round(Number.isFinite(c.estBeds) ? c.estBeds : 3), 1, 6)];
+      adj.baths = fin(h.baths) ? clamp(num(h.baths) - typBaths, -2, 2) * R.bath * c.value : 0;
+      // Condition: city records have none, so comparables count as 2 – Average (a typical home of their age and type)
+      adj.condition = condFactor(sc, 2) * c.value;
+      c.sim = simScore(s, c, type);
+      c.adj = adj;
+      c.net = Object.values(adj).reduce((a, b) => a + b, 0);
+      c.gross = Object.values(adj).reduce((a, b) => a + Math.abs(b), 0) / c.value;
+      c.adjusted = c.value + c.net;
+      c.rawW = 1 / ((1 + c.core + 0.5 * c.extra) * (0.25 + c.dist) * (0.04 + c.gross));
+    });
+    const wSum = comps.reduce((a, c) => a + c.rawW, 0);
+    comps.forEach(c => c.w = c.rawW / wSum);
+    const est = comps.reduce((a, c) => a + c.w * c.adjusted, 0);
+    const sd = Math.sqrt(comps.reduce((a, c) => a + c.w * (c.adjusted - est) ** 2, 0));
+    let half = Math.max(sd, est * 0.05); if (comps.length < 5) half *= 1.3;
+    const cov = sd / est, meanDiffs = comps.reduce((a, c) => a + c.w * c.core, 0);
+    let conf = comps.length >= 5 && meanDiffs <= 1.5 && cov < 0.06 ? 'high' : comps.length >= 3 && cov < 0.12 ? 'mod' : 'low';
+    // Without an exact address, or when matches are far away, the comparables may not share the home's street-level location.
+    if (conf === 'high' && (!exactKey || radius > 1.5)) conf = 'mod';
+    const issues = [];
+    if (maxDiffs > 2) issues.push(`Few homes nearby are this similar, so comparables with up to ${maxDiffs} differences were used; treat the estimate with more caution`);
+    if (!exactKey) issues.push('No street address matched, so comparables are searched around the centre of the postal area');
+    if (radius > 1.5) issues.push(`Few similar homes nearby; the search widened to ${radius} km`);
+    if (comps.length < 5) issues.push(`Only ${comps.length} close matches were found`);
+    if (area.n < 100) issues.push(`Only ${area.n} ${TYPE_LABEL[type].toLowerCase()} homes in ${area.nbhd}, so its feature rates lean partly on the ${area.region} market region's`);
+
+    const avg = k => comps.reduce((a, c) => a + c.w * c.adj[k], 0);
+    const similarity = comps.reduce((a, c) => a + c.sim.pct, 0) / comps.length;
+    const simParts = {};
+    Object.keys(SIM_LABELS).forEach(k => { const v = comps.map(c => c.sim.parts[k]).filter(Number.isFinite); if (v.length) simParts[k] = v.reduce((a, b) => a + b, 0) / v.length; });
+    return {
+      mode: 'comps', est, similarity, simParts, low: est - half, high: est + half, conf, issues, comps, radius, maxDiffs, beta, cityBeta, feats, area,
+      others: sameType.filter(x => x.dist <= Math.max(radius, 0.5)).slice(0, 600), loc, s,
+      base: comps.reduce((a, c) => a + c.w * c.value, 0),
+      avgAdj: { size: avg('size'), rooms: avg('rooms'), age: avg('age'), bsmt: avg('bsmt'), garage: avg('garage'), lot: avg('lot'), baths: avg('baths'), condition: avg('condition'), extras: avg('extras') },
+      sc, meta: near.meta
+    };
+  }
+
+  /* ---------- Rendering ---------- */
+  function renderVerdict(r, h, rec, ctx) {
+    const simPct = Math.round(r.similarity * 100);
+    const band = simPct >= 85 ? 'high' : simPct >= 70 ? 'mod' : 'low';
+    const simWhat = `similar to the ${r.comps.length} comparable homes nearby`;
+    const parts = Object.entries(r.simParts).map(([k, v]) => `<span class="simpart">${SIM_LABELS[k]} <b>${Math.round(v * 100)}%</b></span>`).join('');
+    const yoy = ctx.a[ctx.a.length - 1] / ctx.a[ctx.a.length - 13] - 1;
+    const tag = `Based on ${r.comps.length} similar homes within ${r.radius} km`;
+    $('#verdict').innerHTML = `
+      <div><span class="eyebrow" id="vEyebrow">Estimated market value today</span></div>
+      <div class="big" id="vBig">${money(round1k(r.est))}</div>
+      <span class="method-tag">${esc(tag)}</span>
+      <div class="where">${h.street ? esc(h.street) + '<br>' : ''}${esc(rec.c)}, ${esc(rec.s)} ${esc(h.display)} · ${esc(TYPE_LABEL[h.type])}</div>
+      <div class="stats">
+        <div class="stat"><span class="eyebrow">Likely range</span><span class="v" id="vRange">${kfmt(round1k(r.low))} – ${kfmt(round1k(r.high))}</span></div>
+        <div class="stat"><span class="eyebrow">Per sq ft</span><span class="v" id="vPsf">${money(r.est / num(h.sqft))}</span></div>
+        <div class="stat"><span class="eyebrow">Area prices, past year</span><span class="v ${yoy >= 0 ? 'up' : 'down'}">${pct(yoy)}</span></div>
+      </div>
+      <div class="simbox ${band}">
+        <div class="simhead"><span class="simpct" id="vSim">${Number.isFinite(simPct) ? simPct + '%' : '—'}</span><span>${esc(simWhat)}</span></div>
+        <div class="simbar"><span id="vSimBar" style="width:${clamp(simPct, 0, 100)}%"></span></div>
+        <div class="simparts">${parts}</div>
+      </div>
+      ${r.issues.length ? `<div class="why"><ul>${r.issues.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>` : ''}`;
+  }
+
+  // "Calculating" effect: the headline numbers flicker through nearby values, narrowing in on the
+  // real result over about a second. Purely visual; skipped for viewers who prefer reduced motion.
+  let flickerId = 0, lastEstKey = null;
+  function flicker(r, h) {
+    const my = ++flickerId;
+    const els = { eb: $('#vEyebrow'), big: $('#vBig'), rng: $('#vRange'), psf: $('#vPsf'), sim: $('#vSim'), bar: $('#vSimBar') };
+    if (!els.big || typeof setTimeout !== 'function' || typeof performance === 'undefined') return;
+    try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {}
+    const final = { eb: els.eb.textContent, big: els.big.textContent, rng: els.rng.textContent, psf: els.psf.textContent, sim: els.sim.textContent, bar: els.bar.style.width };
+    const sqft = num(h.sqft), simPct = r.similarity * 100, D = 1100, t0 = performance.now();
+    const box = $('#verdict'); box.setAttribute('aria-busy', 'true');
+    const finish = () => { Object.keys(final).forEach(k => k === 'bar' ? (els.bar.style.width = final.bar) : (els[k].textContent = final[k])); box.setAttribute('aria-busy', 'false'); };
+    const tick = () => {
+      if (my !== flickerId) return;
+      const p = (performance.now() - t0) / D;
+      if (p >= 1) { finish(); return; }
+      const spread = 0.4 * Math.pow(1 - p, 1.5) + 0.01, j = () => 1 + (Math.random() * 2 - 1) * spread;
+      els.eb.textContent = 'Calculating…';
+      els.big.textContent = money(round1k(r.est * j()));
+      els.rng.textContent = `${kfmt(round1k(r.low * j()))} – ${kfmt(round1k(r.high * j()))}`;
+      els.psf.textContent = money(r.est * j() / sqft);
+      if (Number.isFinite(simPct)) { const v = clamp(Math.round(simPct * j()), 0, 100); els.sim.textContent = v + '%'; els.bar.style.width = v + '%'; }
+      setTimeout(tick, 45);
+    };
+    tick();
+  }
+
+  function amtCell(v) { const c = Math.round(v) === 0 ? 'zero' : v > 0 ? 'up' : 'down'; return `<td class="amt ${c}">${signed(v)}</td>`; }
+  const row = (what, detail, v) => `<tr><td><span class="what">${esc(what)}</span><span class="detail">${esc(detail)}</span></td>${amtCell(v)}</tr>`;
+
+  function renderBuildComps(r, h) {
+    const A = r.avgAdj, m = r.meta;
+    const rows = [
+      `<tr class="base"><td><span class="what">Weighted average of ${r.comps.length} comparable homes</span><span class="detail">Their ${m.assessed.slice(0, 4)} city assessments brought to today with the CREA index for Winnipeg ${TYPE_LABEL[h.type].toLowerCase()} homes (${pct(m.factors[h.type] - 1)} since April 2025).</span></td><td class="amt">${money(r.base)}</td></tr>`,
+      row('Size', `Your ${num(h.sqft).toLocaleString()} sq ft vs the comparables, valued at ${FEAT.sqft.show(r.beta.sqft)} per 100 sq ft (measured for ${r.area.nbhd}).`, A.size),
+      row('Bedrooms / rooms', fin(h.beds) ? `${num(h.beds)} bedrooms vs the comparables' estimated bedrooms.` : 'Not entered.', A.rooms),
+      row('Bathrooms', fin(h.baths) ? `${num(h.baths)} baths vs what's typical for each comparable. Standard rate of ${pct(R.bath, 0)} per bath: an assumption, not measured, because bathrooms aren't in city records.` : 'Not entered.', A.baths),
+      row('Age', fin(h.built) ? `Built ${num(h.built)} vs the comparables.` : 'Year built not entered.', A.age),
+      row('Condition', `Your home: ${COND_LABEL[r.sc]}. Compared with the comparables, counted as 2 – Average because city records don't include condition. The condition percentages are assumptions, not measured.`, A.condition)
+    ];
+    if (h.type !== 'A') {
+      rows.push(row('Basement', `${BSMT[num(h.bsmt)]} basement vs the comparables.`, A.bsmt));
+      rows.push(row('Garage', `${num(h.garage) ? num(h.garage) + (num(h.garage) >= 3 ? '+' : '') + ' space' + (num(h.garage) === 1 ? '' : 's') : 'No garage'} vs the comparables. Having a garage is valued at the ${r.area.nbhd} rate; extra spaces use an assumed ${pct(R.extraGarage, 1)} each, because city records show only whether a garage exists.`, A.garage));
+      if (h.type === 'D' || h.type === 'S') rows.push(row('Lot', num(h.lot) > 0 ? `${num(h.lot).toLocaleString()} sq ft lot vs the comparables.` : 'Lot size not entered, so no adjustment.', A.lot));
+    }
+    const ex = h.type === 'A' ? [['fp', 'fireplace']] : [['ac', 'air conditioning'], ['fp', 'fireplace'], ['pool', 'pool']];
+    const exTxt = ex.map(([k, l]) => `${l} ${yn(h[k]) === 1 ? 'yes' : yn(h[k]) === 0 ? 'no' : 'not sure'}`).join(', ');
+    rows.push(row(h.type === 'A' ? 'Fireplace' : 'Air conditioning, fireplace, pool', `Yours: ${exTxt}, vs the comparables, at ${r.area.nbhd} rates. "Not sure" makes no adjustment.`, A.extras));
+    rows.push(`<tr class="total"><td>Estimated value (rounded to $1,000)</td><td class="amt">${money(round1k(r.est))}</td></tr>`);
+    $('#build').innerHTML = `<thead><tr><th>Step</th><th class="r">Amount</th></tr></thead><tbody>${rows.join('')}</tbody>`;
+    $('#buildNote').textContent = 'Average adjustment across the comparables, weighted as in the estimate';
+  }
+
+  const extrasTxt = (o, type) => { const t = [type !== 'A' && o.ac === 1 ? 'AC' : null, o.fp === 1 ? 'Fireplace' : null, type !== 'A' && o.pool === 1 ? 'Pool' : null].filter(Boolean); return t.length ? t.join(', ') : 'None'; };
+  function renderComps(r, h) {
+    const s = r.s, type = h.type, house = type !== 'A';
+    $('#compsNote').textContent = `Same property type, within ${r.radius} km, at most ${r.maxDiffs} differences (AC, fireplace and pool not counted)`;
+    const ar = r.area;
+    $('#compsExplain').textContent = `Out of ${r.others.length.toLocaleString()} ${TYPE_LABEL[type].toLowerCase()} homes within ${Math.max(r.radius, 0.5)} km, these ${r.comps.length} are the closest matches. Each difference is valued at the rates measured for ${ar.nbhd}${ar.fromAddress ? '' : ' (the neighbourhood of the nearest home)'} from ${ar.n.toLocaleString()} ${TYPE_LABEL[type].toLowerCase()} homes${ar.n < 100 ? `, leaning partly on the ${ar.region} market region (${ar.regionN.toLocaleString()} homes)` : ''}, next to the rate for all of Winnipeg:`;
+    $('#coefs').innerHTML = `<table class="rates"><thead><tr><th>What it adds</th><th class="r">${esc(ar.nbhd)}</th><th class="r">All Winnipeg</th></tr></thead><tbody>${r.feats.map(f => `<tr><td>${esc(f.label)}</td><td class="r"><b>${f.show(r.beta[f.k])}</b></td><td class="r">${f.show(r.cityBeta[f.k])}</td></tr>`).join('')}</tbody></table>`;
+    const head = `<thead><tr><th>#</th><th>Address</th><th class="r">Distance</th><th class="r">Sq ft</th><th class="r">Beds*</th><th class="r">Built</th>${house ? '<th>Basement</th><th>Garage</th>' : ''}${type === 'D' || type === 'S' ? '<th class="r">Lot</th>' : ''}<th>Extras</th><th class="r">Value today</th><th class="r">Match</th><th>Differences</th><th class="r">Adjusted</th><th class="r">Weight</th></tr></thead>`;
+    const subj = `<tr class="subject"><td></td><td class="addr">Your home</td><td class="r">—</td><td class="r">${num(h.sqft).toLocaleString()}</td><td class="r">${fin(h.beds) ? num(h.beds) : '—'}</td><td class="r">${fin(h.built) ? num(h.built) : '—'}</td>${house ? `<td>${BSMT[num(h.bsmt)]}</td><td>${num(h.garage) ? 'Yes' : 'No'}</td>` : ''}${type === 'D' || type === 'S' ? `<td class="r">${num(h.lot) > 0 ? num(h.lot).toLocaleString() : '—'}</td>` : ''}<td>${[s.ac, s.fp, s.pool].some(Number.isFinite) ? extrasTxt(s, type) : 'Not entered'}</td><td class="r">—</td><td class="r"><b>${Math.round(r.similarity * 100)}%</b></td><td></td><td class="r"><b>${money(round1k(r.est))}</b></td><td></td></tr>`;
+    const body = r.comps.map((c, i) => {
+      const adjs = Object.entries(c.adj).filter(([, v]) => Math.abs(v) >= 500).map(([k, v]) => `${k} ${signed(v)}`).join(' · ');
+      return `<tr><td><span class="idx">${i + 1}</span></td><td class="addr">${esc(c.address)}<span class="adjs">${esc(c.nbhd)}</span></td><td class="r">${(c.dist * 1000) < 1000 ? Math.round(c.dist * 1000) + ' m' : c.dist.toFixed(1) + ' km'}</td><td class="r">${c.sqft.toLocaleString()}</td><td class="r">${Number.isFinite(c.estBeds) ? c.estBeds : '—'}</td><td class="r">${c.built || '—'}</td>${house ? `<td>${BSMT[c.bsmt]}</td><td>${c.garage ? 'Yes' : 'No'}</td>` : ''}${type === 'D' || type === 'S' ? `<td class="r">${c.lot ? c.lot.toLocaleString() : '—'}</td>` : ''}<td>${extrasTxt(c, type)}</td><td class="r">${money(c.value)}<span class="adjs">assessed ${money(c.assessed)}</span></td><td class="r">${Math.round(c.sim.pct * 100)}%</td><td>${c.diffs.length ? c.diffs.map(d => `<span class="chip">${d}</span>`).join('') : '<span class="chip none">Near-identical</span>'}</td><td class="r"><b>${money(c.adjusted)}</b><span class="adjs">${esc(adjs)}</span></td><td class="r">${Math.round(c.w * 100)}%</td></tr>`;
+    }).join('');
+    $('#comps').innerHTML = head + `<tbody>${subj}${body}</tbody>` + `<tfoot><tr><td colspan="16" class="note" style="border:0">* Bedrooms in city records are estimated from the room count. Values are 2025 assessments brought to today, not sale prices.</td></tr></tfoot>`;
+    renderMap(r);
+  }
+
+  function renderMap(r) {
+    const W = 420, H = 340, cx = W / 2, cy = H / 2, R0 = Math.min(W, H) / 2 - 18;
+    const km = Math.max(r.radius, 0.3), scale = R0 / km, loc = r.loc;
+    const P = h => [cx + (h.lon - loc.lon) * kmLon(loc.lat) * scale, cy - (h.lat - loc.lat) * KM_LAT * scale];
+    let s = `<rect class="bg" x="0" y="0" width="${W}" height="${H}" rx="4"></rect>`;
+    [0.5, 1].forEach(f => { s += `<circle class="ring" cx="${cx}" cy="${cy}" r="${R0 * f}"></circle><text class="ring-lbl" x="${cx + 4}" y="${cy - R0 * f - 3}">${(km * f) < 1 ? Math.round(km * f * 1000) + ' m' : (km * f).toFixed(km * f % 1 ? 1 : 0) + ' km'}</text>`; });
+    r.others.forEach(o => { const [x, y] = P(o); if (Math.hypot(x - cx, y - cy) <= R0 + 2) s += `<circle class="other" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2"></circle>`; });
+    r.comps.forEach((c, i) => { const [x, y] = P(c); s += `<circle class="comp" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8"><title>${esc(c.address)}</title></circle><text class="comp-n" x="${x.toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="middle">${i + 1}</text>`; });
+    s += `<circle class="subj" cx="${cx}" cy="${cy}" r="7"><title>This home</title></circle><text class="north" x="${W - 14}" y="16" text-anchor="middle">N↑</text>`;
+    const svg = $('#map'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = s;
+  }
+
+  function niceTicks(lo, hi, count) {
+    const raw = (hi - lo) / count, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw);
+    const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-6; v += step) out.push(v);
+    return out;
+  }
+  let chartState = null;
+  // Both lines follow CREA's Winnipeg price index for the property type, month by month, ending at today's values:
+  // this home's estimate, and the weighted average value of its comparable homes.
+  function renderTrend(r, h, rec) {
+    // Type-specific Winnipeg index; if it's unavailable, Winnipeg's all-homes index from the postal-area data
+    const hpi = r.meta.hpi, typed = hpi && r.meta.hpiType ? hpi[r.meta.hpiType[h.type]] : null;
+    const idx = typed && typed.length ? typed : rec.a, n = idx.length, last = idx[n - 1];
+    const start = (typed && typed.length ? hpi.start : rec.start).split('-').map(Number), est = r.est;
+    const pts = idx.map((v, i) => { const m0 = start[1] - 1 + i; return { y: start[0] + Math.floor(m0 / 12), m: (m0 % 12) + 1, zip: v == null ? null : r.base * v / last, home: v == null ? null : est * v / last }; });
+    const ago = k => pts[n - 1 - k] && pts[n - 1 - k].home;
+    const v10 = ago(120), cagr = v10 ? Math.pow(est / v10, 1 / 10) - 1 : NaN;
+    const gap = est / r.base - 1;
+    const gapPct = Math.round(Math.abs(gap) * 100);
+    $('#trendNote').textContent = `Your home is estimated ${gapPct === 0 ? 'about level with' : `${gapPct}% ${gap > 0 ? 'above' : 'below'}`} the average of its ${r.comps.length} similar homes (${money(round1k(r.base))}). Both lines move with CREA's Winnipeg price index${typed && typed.length ? ` for ${TYPE_LABEL[h.type].toLowerCase()} homes` : ''}, because past values of individual homes aren't published, so the gap between them stays the same over time.`;
+    $('#growth').innerHTML = [['1 year ago', ago(12)], ['5 years ago', ago(60)], ['10 years ago', ago(120)]].map(([lbl, v]) => {
+      const ch = v ? est / v - 1 : NaN;
+      return `<div class="stat"><span class="eyebrow">${lbl}</span><span class="v">${v ? money(round1k(v)) : '—'}</span><span class="note">${Number.isFinite(ch) ? `${pct(ch, 0)} since` : 'No data'}</span></div>`;
+    }).join('') + `<div class="stat"><span class="eyebrow">Average growth</span><span class="v ${cagr >= 0 ? 'up' : 'down'}">${Number.isFinite(cagr) ? pct(cagr) + '/yr' : '—'}</span><span class="note">over 10 years</span></div>`;
+    const W = 1000, H = 420, L = 70, Rm = 84, T = 16, Bm = 28;
+    const vals = pts.flatMap(p => [p.zip, p.home]).filter(v => v != null);
+    let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo) * 0.08; lo = Math.max(0, lo - pad); hi += pad;
+    const X = i => L + i / (n - 1) * (W - L - Rm), Y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - Bm);
+    let s = '';
+    niceTicks(lo, hi, 4).forEach(t => { if (t >= lo && t <= hi) s += `<line class="grid" x1="${L}" x2="${W - Rm}" y1="${Y(t)}" y2="${Y(t)}"></line><text x="${L - 8}" y="${Y(t) + 4}" text-anchor="end">${kfmt(t)}</text>`; });
+    pts.forEach((p, i) => { if (p.m === start[1] && (p.y - start[0]) % 2 === 0) s += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle">${p.y}</text>`; });
+    const path = key => pts.map((p, i) => p[key] == null ? null : `${X(i).toFixed(1)},${Y(p[key]).toFixed(1)}`).filter(Boolean);
+    const hp = path('home'), zp = path('zip');
+    s += `<path class="a-home" d="M${hp[0].split(',')[0]},${Y(lo)} L${hp.join(' L')} L${hp[hp.length - 1].split(',')[0]},${Y(lo)} Z"></path><path class="l-zip" d="M${zp.join(' L')}"></path><path class="l-home" d="M${hp.join(' L')}"></path>`;
+    const yh = Y(pts[n - 1].home), yz = Y(pts[n - 1].zip);
+    let lh = yh, lz = yz; if (Math.abs(lh - lz) < 14) { if (lh <= lz) { lh -= 7; lz += 7; } else { lh += 7; lz -= 7; } }
+    s += `<circle class="d-home" cx="${X(n - 1)}" cy="${yh}" r="4"></circle><circle class="d-zip" cx="${X(n - 1)}" cy="${yz}" r="3"></circle>`;
+    s += `<text class="end-home" x="${X(n - 1) + 8}" y="${lh + 4}">${kfmt(pts[n - 1].home)}</text><text x="${X(n - 1) + 8}" y="${lz + 4}">${kfmt(pts[n - 1].zip)}</text>`;
+    s += `<line class="cursor" id="cur" x1="0" x2="0" y1="${T}" y2="${H - Bm}" visibility="hidden"></line><rect class="hit" x="${L}" y="${T}" width="${W - L - Rm}" height="${H - T - Bm}"></rect>`;
+    const svg = $('#trend'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = s;
+    chartState = { pts, X, L, Rm, W, n };
+  }
+  function onChartMove(e) {
+    if (!chartState) return;
+    const rect = $('#trend').getBoundingClientRect(), { pts, X, L, Rm, W, n } = chartState;
+    const i = clamp(Math.round(((e.clientX - rect.left) / rect.width * W - L) / (W - L - Rm) * (n - 1)), 0, n - 1), p = pts[i];
+    const cur = $('#cur'); cur.setAttribute('x1', X(i)); cur.setAttribute('x2', X(i)); cur.setAttribute('visibility', 'visible');
+    const ro = $('#readout'); ro.hidden = false;
+    ro.textContent = `${monthLabel(p.y, p.m)} · your home ${p.home ? kfmt(p.home) : '—'} · similar homes ${p.zip ? kfmt(p.zip) : '—'}`;
+  }
+  function onChartLeave() { const c = $('#cur'); if (c) c.setAttribute('visibility', 'hidden'); $('#readout').hidden = true; }
+
+  function renderAreaFacts(rec, ctx) {
+    const rows = [
+      ['Median home value, 2021 Census', money(rec.v21)],
+      [`Price change since May 2021 (${rec.mkt})`, pct(ctx.last / rec.v21 - 1)],
+      ['Typical home today', money(ctx.last * ctx.fwdFactor)],
+      ['Most common bedroom count', Number.isFinite(rec.tb) ? String(rec.tb) : '—'],
+      ['Median year built', rec.y ? String(rec.y) : '—']
+    ];
+    $('#areaFacts').innerHTML = rows.map(([k, v]) => `<div class="tile"><span>${esc(k)}</span><span class="v">${esc(v)}</span></div>`).join('');
+  }
+
+  function showMessage(msg, isErr) {
+    $('#verdict').innerHTML = `<p class="state-msg${isErr ? ' err' : ''}">${esc(msg)}</p>`;
+    ['#secComps', '#secBuild', '#secTrend'].forEach(s => $(s).hidden = true);
+  }
+
+  function parsePostal(code) {
+    const s = String(code || '').trim().toUpperCase();
+    const m = s.match(/^([ABCEGHJ-NPRSTVXY]\d[A-Z])\s*-?\s*(\d[A-Z]\d)?$/);
+    return m ? { key: m[1], display: m[2] ? `${m[1]} ${m[2]}` : m[1] } : null;
+  }
+
+  let runId = 0;
+  async function run() {
+    const my = ++runId;
+    const hint = $('#addrHint'), sHint = $('#streetHint');
+    const raw = String(inputs.postal || '').trim(), pc = parsePostal(raw);
+    if (!pc) {
+      hint.className = 'hint' + (raw ? ' err' : '');
+      hint.textContent = !raw ? 'Winnipeg postal codes start with R2 or R3.' : 'Enter a Winnipeg postal code, like R3T 2N2 or R3T.';
+      showMessage('Enter a postal code to see an estimate.'); return;
+    }
+    if (!isWinnipeg(pc.key)) {
+      hint.className = 'hint err'; hint.textContent = 'This estimator covers Winnipeg only (postal codes starting R2 or R3).';
+      showMessage(`${pc.display} is outside Winnipeg. Estimates are only given where real property records are available.`, true); return;
+    }
+    let rec;
+    try { rec = await getFSA(pc.key); } catch (e) { if (my === runId) { hint.className = 'hint err'; hint.textContent = 'Market data could not load. Check your connection and edit any field to retry.'; showMessage('Market data could not load.', true); } return; }
+    if (my !== runId) return;
+    if (!rec) { hint.className = 'hint err'; hint.textContent = `No Census home values for ${pc.key}. Some rural, business-only or low-population areas aren't published.`; showMessage(`No market data for ${pc.display}.`, true); return; }
+    hint.className = 'hint ok'; hint.textContent = `${rec.c}, ${rec.s} · ${rec.k}`;
+    if (!(num(inputs.sqft) > 0)) { showMessage('Enter the living area to see an estimate.'); return; }
+
+    const h = { ...inputs, display: pc.display };
+    const asOf = new Date(), ctx = areaContext(rec, asOf);
+    let r = null;
+    try {
+      let loc = null, exactKey = null;
+      if (h.street && h.street.trim()) {
+        const hit = await findAddress(h.street);
+        if (hit) { loc = hit; exactKey = hit.key; sHint.className = 'hint ok'; sHint.textContent = 'Found in Winnipeg property records.'; }
+        else { sHint.className = 'hint err'; sHint.textContent = 'Not found in Winnipeg records; using the postal area centre. Check the number and street name.'; }
+      } else { sHint.className = 'hint'; sHint.textContent = 'Pinpoints the home so the closest comparables are used.'; }
+      if (!loc && rec.g) loc = { lat: rec.g[0], lon: rec.g[1] };
+      if (loc) { const near = await homesNear(loc, 3); if (my !== runId) return; r = estimateComps(h, loc, near, exactKey, asOf); }
+    } catch (e) {
+      if (my === runId) showMessage('Property records could not load. Check your connection and edit any field to retry.', true);
+      return;
+    }
+    if (my !== runId) return;
+    if (!r && rec.c !== 'Winnipeg') { showMessage(`${pc.display} is in ${rec.c}, outside the City of Winnipeg, so its homes aren't in the city's property records and no estimate can be given.`, true); return; }
+    if (!r) { showMessage(`Not enough similar ${TYPE_LABEL[h.type].toLowerCase()} homes within 3 km to give a reliable estimate. Check the property type and details, or add the street address.`, true); return; }
+    ['#secComps', '#secBuild', '#secTrend'].forEach(s => $(s).hidden = false);
+    renderVerdict(r, h, rec, ctx);
+    // Flicker on the first estimate and whenever the estimate changes
+    const key = round1k(r.est) + '|' + h.type;
+    if (key !== lastEstKey) { lastEstKey = key; flicker(r, h); }
+    renderComps(r, h); renderBuildComps(r, h);
+    try { renderTrend(r, h, rec); } catch (e) { $('#trendNote').textContent = 'The value chart could not be drawn. Reload the page to try again.'; }
+    renderAreaFacts(rec, ctx);
+  }
+
+  /* ---------- Wire up ---------- */
+  function syncTypeFields() {
+    const t = inputs.type;
+    $$('[data-house]').forEach(el => el.hidden = t === 'A');
+    $$('[data-lot]').forEach(el => el.hidden = t === 'A');
+  }
+  function syncCondHint() { $('#condHint').textContent = COND_HINT[subjCond(inputs)]; }
+  function fillForm() { FIELDS.forEach(k => { const el = $(`#f-${k}`); if (el) el.value = inputs[k] ?? ''; }); $('#sampleRow').hidden = !isSample; syncTypeFields(); syncCondHint(); }
+  let timer = null;
+  FIELDS.forEach(k => { const el = $(`#f-${k}`); if (!el) return; el.addEventListener('input', e => {
+    inputs[k] = e.target.value;
+    if (k === 'type') syncTypeFields();
+    if (k === 'cond') syncCondHint();
+    if (isSample) { isSample = false; $('#sampleRow').hidden = true; }
+    saveInputs();
+    clearTimeout(timer); timer = setTimeout(run, k === 'postal' || k === 'street' ? 400 : 150);
+  }); });
+  $('#form').addEventListener('submit', e => { e.preventDefault(); run(); });
+  $('#btnClear').addEventListener('click', () => { inputs = { ...BLANK }; isSample = false; fillForm(); saveInputs(); run(); $('#f-postal').focus(); });
+  // Method items: hover or focus previews the details; click or tap keeps them open
+  $$('.mhead').forEach(b => b.addEventListener('click', () => { const it = b.closest('.mitem'); it.classList.toggle('open'); b.setAttribute('aria-expanded', it.classList.contains('open')); }));
+  $('#trend').addEventListener('pointermove', onChartMove);
+  $('#trend').addEventListener('pointerleave', onChartLeave);
+
+  fillForm();
+  run();
+})();
+</script>
+
+</body></html>
