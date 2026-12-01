@@ -9,3 +9,6 @@ comps-workbench.html
 
 # Python cache
 __pycache__/
+
+# Internal planning notes, kept local only
+IMPROVEMENTS.md
