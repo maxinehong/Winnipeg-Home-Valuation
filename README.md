@@ -4,8 +4,6 @@ Estimates the current market value of a home in Winnipeg or Edmonton from the mo
 
 **Live site:** https://myproject-ashy-eight-51.vercel.app
 
-> **Status:** Winnipeg is live. Edmonton support is on the `add-edmonton` branch and goes live when that branch is merged into `main`. See [Before Edmonton goes live](IMPROVEMENTS.md#1-before-edmonton-goes-live).
-
 ## Contents
 
 - [How it works](#how-it-works)
@@ -37,7 +35,7 @@ The page also shows a 10-year value history, which follows the CREA index, and 2
 | Winnipeg | R2, R3 | 216,913 | 2025 roll, valued April 1, 2025 | Size, rooms, age, basement, garage, lot, air conditioning, fireplace, pool |
 | Edmonton | T5, T6 | 355,061 | 2026 roll, valued July 1, 2025 | Size, age, garage, lot |
 
-Other postal codes are declined because no open property-level data exists for them. Calgary's open data has no living area, and Ontario's and British Columbia's assessment data is sold rather than published. See [More cities](IMPROVEMENTS.md#7-more-cities) for the full list.
+Other postal codes are declined because no open property-level data exists for them. Calgary's open data has no living area, and Ontario's and British Columbia's assessment data is sold rather than published. Saskatoon, Regina, Halifax and Montreal haven't been checked yet.
 
 **Edmonton differences.** Edmonton doesn't publish rooms, basement, air conditioning, fireplace, pool or dwelling type, so those fields and bathrooms are hidden for Edmonton postal codes and aren't compared there. The property type is read from the legal description:
 
@@ -61,8 +59,7 @@ Other postal codes are declined because no open property-level data exists for t
 ├── build_canada.py                  Builds data/ca.json
 ├── build_winnipeg.py                Builds data/wpg/; holds the shared code for fitting rates and writing a city's files
 ├── build_edmonton.py                Builds data/edm/
-├── Open Home Value Estimator.command  Runs the site locally (macOS)
-└── IMPROVEMENTS.md                  Planned improvements
+└── Open Home Value Estimator.command  Runs the site locally (macOS)
 ```
 
 Each city folder holds the same three kinds of file:
@@ -201,7 +198,7 @@ A city qualifies only if it publishes, openly and with permission to republish, 
 - **Assumed rates.** Condition, bathroom and extra-garage adjustments are assumptions, not measurements.
 - **Estimated bedrooms.** Winnipeg bedrooms are estimated as rooms minus 3.
 - **Edmonton floor area.** Edmonton records gross area measured from the outside walls, slightly more than the living area visitors enter, so Edmonton estimates may run slightly low.
-- **Untested accuracy.** The model's accuracy hasn't been measured. See [IMPROVEMENTS.md](IMPROVEMENTS.md#2-accuracy).
+- **Untested accuracy.** The model's accuracy hasn't been measured.
 
 This is an automated estimate for planning, not an appraisal.
 
